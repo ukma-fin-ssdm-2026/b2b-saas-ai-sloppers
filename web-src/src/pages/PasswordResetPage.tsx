@@ -44,12 +44,16 @@ function PasswordResetPage() {
     setError(null)
     setMessage(null)
     try {
+<<<<<<< HEAD
       await confirmPasswordResetApi(
         email.trim().toLowerCase(),
         code.trim(),
         newPassword,
       )
       // navigate у React Router 7 повертає проміс; нам нема чого чекати, але це має бути явно
+=======
+      await confirmPasswordResetApi(email, code.trim(), password)
+>>>>>>> 287ab71 (fix: clear Sonar reliability findings and cover board/auth UI)
       void navigate('/login', {
         replace: true,
         state: { hint: 'Пароль змінено, увійдіть з новим.' },
