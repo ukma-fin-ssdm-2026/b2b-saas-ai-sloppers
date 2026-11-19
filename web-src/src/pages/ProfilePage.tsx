@@ -46,10 +46,10 @@ function ProfilePage() {
     setError(null)
     setMessage(null)
     try {
-      const updated = await updateProfileApi({
-        firstName: firstName.trim(),
-        lastName: lastName.trim(),
-      })
+      const updated = await updateProfileApi(
+        firstName.trim(),
+        lastName.trim(),
+      )
       setFirstName(updated.firstName ?? '')
       setLastName(updated.lastName ?? '')
       setMessage('Профіль збережено')

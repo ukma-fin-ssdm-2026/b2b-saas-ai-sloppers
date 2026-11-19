@@ -15,9 +15,6 @@ import AdminOrganizationDetailPage from './pages/admin/AdminOrganizationDetailPa
 import AdminOrganizationEventsPage from './pages/admin/AdminOrganizationEventsPage'
 import AdminOrganizationsPage from './pages/admin/AdminOrganizationsPage'
 import EventDetailPage from './pages/EventDetailPage'
-import BoardPage from './pages/BoardPage'
-import PasswordResetPage from './pages/PasswordResetPage'
-import ProfilePage from './pages/ProfilePage'
 import EventsPage from './pages/EventsPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
@@ -25,6 +22,12 @@ import OrganizationDetailPage from './pages/OrganizationDetailPage'
 import OrganizationsPage from './pages/OrganizationsPage'
 import RegisterPage from './pages/RegisterPage'
 import VerifyPage from './pages/VerifyPage'
+import BoardLayout from './pages/board/BoardLayout'
+import BoardListPage from './pages/board/BoardListPage'
+import AdvertCreatePage from './pages/board/AdvertCreatePage'
+import AdvertDetailPage from './pages/board/AdvertDetailPage'
+import ProfilePage from './pages/ProfilePage'
+import PasswordResetPage from './pages/PasswordResetPage'
 import './App.css'
 
 const INTRO_SEEN_KEY = 'community-intro-seen'
@@ -84,14 +87,6 @@ function App() {
                 />
                 <Route path="/events" element={<EventsPage />} />
                 <Route path="/events/:eventId" element={<EventDetailPage />} />
-                <Route
-                  path="/board"
-                  element={
-                    <RequireAuth>
-                      <BoardPage />
-                    </RequireAuth>
-                  }
-                />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/verify" element={<VerifyPage />} />
@@ -104,6 +99,24 @@ function App() {
                     </RequireAuth>
                   }
                 />
+
+                <Route
+                  path="/board"
+                  element={
+                    <RequireAuth>
+                      <BoardLayout />
+                    </RequireAuth>
+                  }
+                >
+                  <Route index element={<BoardListPage scope="open" />} />
+                  <Route path="mine" element={<BoardListPage scope="mine" />} />
+                  <Route
+                    path="replied"
+                    element={<BoardListPage scope="replied" />}
+                  />
+                  <Route path="new" element={<AdvertCreatePage />} />
+                  <Route path=":advertId" element={<AdvertDetailPage />} />
+                </Route>
 
                 <Route
                   path="/admin"
