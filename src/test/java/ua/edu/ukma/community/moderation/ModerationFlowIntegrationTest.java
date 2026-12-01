@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Контекст Spring спільний з іншими наскрізними тестами, тож кожен тест створює своїх користувачів,
  * а додане слово автофільтра прибирає за собою.
  */
-@SpringBootTest
+@SpringBootTest(properties = "auth.admin-emails=mod-admin@ukma.edu.ua")
 @AutoConfigureMockMvc
 @ActiveProfiles("inmemory")
 @DisplayName("Модерація наскрізно: скарга → рішення адміністратора, бан → 403, автофільтр → 400")
@@ -45,6 +45,8 @@ class ModerationFlowIntegrationTest {
     static final String ADVERTS = "/api/v1/adverts";
     static final String COMPLAINTS = "/api/v1/complaints";
     static final String MODERATION = "/api/v1/moderation";
+    /** Must match auth.admin-emails: CurrentUser syncs the flag from the allow-list. */
+    static final String ADMIN_EMAIL = "mod-admin@ukma.edu.ua";
 
     @Autowired
     MockMvc mvc;
@@ -63,8 +65,14 @@ class ModerationFlowIntegrationTest {
 
     private User user(String name, boolean globalAdmin) {
         OffsetDateTime now = OffsetDateTime.now();
-        String email = name + "-" + UUID.randomUUID().toString().substring(0, 8) + "@ukma.edu.ua";
-        return users.save(new User(UUID.randomUUID(), email, "hash", UserStatus.ACTIVE, globalAdmin, null, now, now));
+        String email = globalAdmin
+                ? ADMIN_EMAIL
+                : name + "-" + UUID.randomUUID().toString().substring(0, 8) + "@ukma.edu.ua";
+        if (globalAdmin) {
+            return users.findByEmail(ADMIN_EMAIL).orElseGet(() -> users.save(
+                    new User(UUID.randomUUID(), email, "hash", UserStatus.ACTIVE, true, null, now, now)));
+        }
+        return users.save(new User(UUID.randomUUID(), email, "hash", UserStatus.ACTIVE, false, null, now, now));
     }
 
     private String token(User user) {
