@@ -18,13 +18,8 @@ function ProfilePage() {
 
   useEffect(() => {
     let cancelled = false
-<<<<<<< HEAD
 
     async function load() {
-=======
-    void (async () => {
-      setLoading(true)
->>>>>>> 287ab71 (fix: clear Sonar reliability findings and cover board/auth UI)
       try {
         const me = await meApi(readSession()?.token ?? '')
         if (cancelled) return
