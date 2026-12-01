@@ -1,5 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import './OrganizationsPage.css'
 import './panel.css'
@@ -10,10 +16,15 @@ function LoginPage() {
   const location = useLocation()
   const [searchParams] = useSearchParams()
 
-  const fromState = (location.state as { from?: string; verifiedEmail?: string } | null)
+  const fromState = location.state as {
+    from?: string
+    verifiedEmail?: string
+    hint?: string
+  } | null
   const fromQuery = searchParams.get('from')
   const from = fromState?.from ?? fromQuery ?? '/board'
   const verifiedEmail = fromState?.verifiedEmail
+  const hint = fromState?.hint
 
   const [username, setUsername] = useState(verifiedEmail ?? '')
   const [password, setPassword] = useState('')
@@ -49,6 +60,8 @@ function LoginPage() {
         <h1 className="panel-page__title">Вхід</h1>
         {verifiedEmail ? (
           <p className="panel-ok">Email підтверджено. Увійдіть паролем.</p>
+        ) : hint ? (
+          <p className="panel-ok">{hint}</p>
         ) : (
           <p className="panel-page__lead">
             Увійдіть акаунтом @ukma.edu.ua (після реєстрації та підтвердження
@@ -102,6 +115,9 @@ function LoginPage() {
             </Link>
             <Link to="/verify" className="orgs-btn">
               Підтвердити код
+            </Link>
+            <Link to="/password-reset" className="orgs-btn">
+              Забули пароль
             </Link>
             <Link to="/" className="orgs-btn">
               На сайт

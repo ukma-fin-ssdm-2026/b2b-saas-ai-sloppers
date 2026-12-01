@@ -1,4 +1,5 @@
 import type { OffsetPage } from './pagination'
+import type { RatingSummary } from './rating'
 
 export type AdvertType = 'TEAM' | 'LEISURE'
 export type AdvertStatus = 'ACTIVE' | 'CLOSED' | 'DELETED'
@@ -18,6 +19,10 @@ export type Advert = {
   myReplyStatus: ReplyStatus | null
   myReplyId: string | null
   createdAt: string
+  /** Author rating from participants of closed adverts (FR-062) */
+  authorRating: RatingSummary
+  /** Your score for this advert's author; null if not rated yet (FR-061) */
+  myRating: number | null
 }
 
 export type AdvertCreateRequest = {

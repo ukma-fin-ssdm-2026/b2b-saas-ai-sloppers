@@ -1,65 +1,63 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
-import {
-  confirmPasswordResetApi,
-  requestPasswordResetApi,
-} from '../api/auth'
-import { errorMessage } from '../api/errorMessage'
-import { useAuth } from '../auth/AuthContext'
+import { Link, useNavigate } from 'react-router-dom'
+import { confirmPasswordResetApi, requestPasswordResetApi } from '../api/auth'
+import { apiErrorMessage } from '../utils/apiErrorMessage'
 import './OrganizationsPage.css'
 import './panel.css'
 
+type Step = 'request' | 'confirm'
+
 function PasswordResetPage() {
-  const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
-  const [step, setStep] = useState<'request' | 'confirm'>('request')
+  const [step, setStep] = useState<Step>('request')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState(false)
 
-  if (isAuthenticated) {
-    return <Navigate to="/profile" replace />
-  }
-
-  const onRequest = async (event: FormEvent) => {
-    event.preventDefault()
+  async function sendCode() {
+    setBusy(true)
     setError(null)
     setMessage(null)
-    setSubmitting(true)
-    const trimmed = email.trim().toLowerCase()
     try {
-      await requestPasswordResetApi(trimmed)
-      setEmail(trimmed)
+      await requestPasswordResetApi(email.trim().toLowerCase())
       setStep('confirm')
-      setMessage(
-        'Якщо акаунт існує — код надіслано (або в лог бекенда без SMTP).',
-      )
+      // бекенд відповідає 204 і для невідомої пошти, щоб не розкривати, хто зареєстрований
+      setMessage('Якщо акаунт існує — код надіслано на цю пошту.')
     } catch (err) {
-      setError(errorMessage(err, 'Не вдалося надіслати код'))
+      setError(apiErrorMessage(err, 'Не вдалося надіслати код'))
     } finally {
-      setSubmitting(false)
+      setBusy(false)
     }
   }
 
-  const onConfirm = async (event: FormEvent) => {
-    event.preventDefault()
+  function onRequest(e: FormEvent) {
+    e.preventDefault()
+    void sendCode()
+  }
+
+  async function onConfirm(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
     setError(null)
     setMessage(null)
-    setSubmitting(true)
     try {
-      await confirmPasswordResetApi(email, code.trim(), password)
+      await confirmPasswordResetApi(
+        email.trim().toLowerCase(),
+        code.trim(),
+        newPassword,
+      )
+      // navigate у React Router 7 повертає проміс; нам нема чого чекати, але це має бути явно
       void navigate('/login', {
         replace: true,
-        state: { verifiedEmail: email },
+        state: { hint: 'Пароль змінено, увійдіть з новим.' },
       })
     } catch (err) {
-      setError(errorMessage(err, 'Не вдалося змінити пароль'))
+      setError(apiErrorMessage(err, 'Не вдалося змінити пароль'))
     } finally {
-      setSubmitting(false)
+      setBusy(false)
     }
   }
 
@@ -67,15 +65,15 @@ function PasswordResetPage() {
     <main className="panel-page">
       <div className="panel-page__inner">
         <p className="panel-page__eyebrow">Доступ</p>
-        <h1 className="panel-page__title">Скидання пароля</h1>
+        <h1 className="panel-page__title">Забули пароль</h1>
         <p className="panel-page__lead">
           {step === 'request'
-            ? 'Вкажіть @ukma.edu.ua — надішлемо 6-значний код.'
-            : 'Введіть код і новий пароль (від 8 символів).'}
+            ? 'Введіть пошту — надішлемо 6-значний код.'
+            : 'Введіть код з листа й новий пароль.'}
         </p>
 
         {step === 'request' ? (
-          <form className="panel-form" onSubmit={(e) => void onRequest(e)}>
+          <form className="panel-form" onSubmit={onRequest}>
             <div className="panel-field">
               <label htmlFor="reset-email">Email</label>
               <input
@@ -84,14 +82,12 @@ function PasswordResetPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                placeholder="name@ukma.edu.ua"
               />
             </div>
             {error ? <p className="panel-error">{error}</p> : null}
-            {message ? <p className="panel-ok">{message}</p> : null}
             <div className="panel-actions">
-              <button type="submit" className="orgs-btn" disabled={submitting}>
-                {submitting ? 'Надсилання…' : 'Надіслати код'}
+              <button type="submit" className="orgs-btn" disabled={busy}>
+                {busy ? 'Надсилання…' : 'Надіслати код'}
               </button>
               <Link to="/login" className="orgs-btn">
                 До входу
@@ -100,10 +96,6 @@ function PasswordResetPage() {
           </form>
         ) : (
           <form className="panel-form" onSubmit={(e) => void onConfirm(e)}>
-            <div className="panel-field">
-              <label htmlFor="reset-email-2">Email</label>
-              <input id="reset-email-2" type="email" value={email} readOnly />
-            </div>
             <div className="panel-field">
               <label htmlFor="reset-code">Код</label>
               <input
@@ -117,42 +109,38 @@ function PasswordResetPage() {
               />
             </div>
             <div className="panel-field">
-              <label htmlFor="reset-pass">Новий пароль</label>
-              <div className="panel-password">
-                <input
-                  id="reset-pass"
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={8}
-                />
-                <button
-                  type="button"
-                  className="panel-password__toggle"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? 'Сховати' : 'Показати'}
-                </button>
-              </div>
+              <label htmlFor="reset-password">Новий пароль</label>
+              <input
+                id="reset-password"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                minLength={8}
+                maxLength={72}
+                required
+              />
             </div>
+            <p className="panel-hint">Від 8 до 72 символів.</p>
             {error ? <p className="panel-error">{error}</p> : null}
             {message ? <p className="panel-ok">{message}</p> : null}
             <div className="panel-actions">
-              <button type="submit" className="orgs-btn" disabled={submitting}>
-                {submitting ? 'Збереження…' : 'Змінити пароль'}
+              <button type="submit" className="orgs-btn" disabled={busy}>
+                {busy ? 'Збереження…' : 'Змінити пароль'}
               </button>
               <button
                 type="button"
                 className="orgs-btn"
-                onClick={() => setStep('request')}
+                disabled={busy}
+                onClick={() => void sendCode()}
               >
-                Назад
+                Надіслати код знову
               </button>
             </div>
           </form>
         )}
+        {step === 'request' && message ? (
+          <p className="panel-ok">{message}</p>
+        ) : null}
       </div>
     </main>
   )

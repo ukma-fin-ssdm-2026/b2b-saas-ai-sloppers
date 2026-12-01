@@ -36,6 +36,8 @@ function advert(overrides: Partial<Advert> = {}): Advert {
     myReplyStatus: null,
     myReplyId: null,
     createdAt: '2026-11-01T12:00:00+02:00',
+    authorRating: { average: null, count: 0 },
+    myRating: null,
     ...overrides,
   }
 }

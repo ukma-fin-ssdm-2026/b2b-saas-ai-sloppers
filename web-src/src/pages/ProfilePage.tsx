@@ -1,63 +1,62 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, Navigate } from 'react-router-dom'
 import { meApi, updateProfileApi } from '../api/auth'
-import { errorMessage } from '../api/errorMessage'
-import { useAuth } from '../auth/AuthContext'
+import { readSession } from '../auth/session'
+import { apiErrorMessage } from '../utils/apiErrorMessage'
 import './OrganizationsPage.css'
 import './panel.css'
 
+const NAME_HINT = 'Лише літери, апостроф, дефіс і пробіл; починається з літери'
+
 function ProfilePage() {
-  const { isAuthenticated, session } = useAuth()
+  const [email, setEmail] = useState('')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
-  const [email, setEmail] = useState(session?.username ?? '')
   const [loading, setLoading] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [ok, setOk] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!isAuthenticated) return
     let cancelled = false
-    void (async () => {
-      setLoading(true)
+
+    async function load() {
       try {
-        const me = await meApi()
+        const me = await meApi(readSession()?.token ?? '')
         if (cancelled) return
         setEmail(me.email)
         setFirstName(me.firstName ?? '')
         setLastName(me.lastName ?? '')
       } catch (err) {
-        if (!cancelled) {
-          setError(errorMessage(err, 'Не вдалося завантажити профіль'))
-        }
+        if (!cancelled)
+          setError(apiErrorMessage(err, 'Не вдалося завантажити профіль'))
       } finally {
         if (!cancelled) setLoading(false)
       }
-    })()
+    }
+
+    void load()
     return () => {
       cancelled = true
     }
-  }, [isAuthenticated])
+  }, [])
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: '/profile' }} />
-  }
-
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault()
+  async function onSave(e: FormEvent) {
+    e.preventDefault()
+    setSaving(true)
     setError(null)
-    setOk(null)
-    setSubmitting(true)
+    setMessage(null)
     try {
-      const updated = await updateProfileApi(firstName.trim(), lastName.trim())
+      const updated = await updateProfileApi(
+        firstName.trim(),
+        lastName.trim(),
+      )
       setFirstName(updated.firstName ?? '')
       setLastName(updated.lastName ?? '')
-      setOk('Профіль збережено')
+      setMessage('Профіль збережено')
     } catch (err) {
-      setError(errorMessage(err, 'Не вдалося зберегти профіль'))
+      setError(apiErrorMessage(err, 'Не вдалося зберегти профіль'))
     } finally {
-      setSubmitting(false)
+      setSaving(false)
     }
   }
 
@@ -67,25 +66,25 @@ function ProfilePage() {
         <p className="panel-page__eyebrow">Акаунт</p>
         <h1 className="panel-page__title">Профіль</h1>
         <p className="panel-page__lead">
-          Ім’я та прізвище бачать інші на дошці оголошень.
+          Ім'я та прізвище бачать автори оголошень, на які ви відгукуєтеся.
         </p>
 
-        {loading ? <p className="panel-page__lead">Завантаження…</p> : null}
+        {loading ? <p className="panel-hint">Завантаження…</p> : null}
 
-        {!loading ? (
-          <form className="panel-form" onSubmit={(e) => void onSubmit(e)}>
+        <form className="panel-form" onSubmit={(e) => void onSave(e)}>
+          <div className="panel-field">
+            <label htmlFor="profile-email">Email</label>
+            <input id="profile-email" value={email} readOnly disabled />
+          </div>
+          <div className="panel-grid">
             <div className="panel-field">
-              <label htmlFor="profile-email">Email</label>
-              <input id="profile-email" value={email} disabled />
-            </div>
-            <div className="panel-field">
-              <label htmlFor="profile-first">Ім’я</label>
+              <label htmlFor="profile-first">Ім'я</label>
               <input
                 id="profile-first"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
-                required
                 maxLength={50}
+                required
               />
             </div>
             <div className="panel-field">
@@ -94,22 +93,24 @@ function ProfilePage() {
                 id="profile-last"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
-                required
                 maxLength={50}
+                required
               />
             </div>
-            {error ? <p className="panel-error">{error}</p> : null}
-            {ok ? <p className="panel-ok">{ok}</p> : null}
-            <div className="panel-actions">
-              <button type="submit" className="orgs-btn" disabled={submitting}>
-                {submitting ? 'Збереження…' : 'Зберегти'}
-              </button>
-              <Link to="/board" className="orgs-btn">
-                До дошки
-              </Link>
-            </div>
-          </form>
-        ) : null}
+          </div>
+          <p className="panel-hint">{NAME_HINT}</p>
+          {error ? <p className="panel-error">{error}</p> : null}
+          {message ? <p className="panel-ok">{message}</p> : null}
+          <div className="panel-actions">
+            <button
+              type="submit"
+              className="orgs-btn"
+              disabled={saving || loading}
+            >
+              {saving ? 'Збереження…' : 'Зберегти'}
+            </button>
+          </div>
+        </form>
       </div>
     </main>
   )
