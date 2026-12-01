@@ -19,6 +19,9 @@ function user(overrides: Partial<UserResponse> = {}): UserResponse {
   return {
     id: '9b1c7a40-0000-4000-8000-000000000001',
     email: 'student@ukma.edu.ua',
+    firstName: null,
+    lastName: null,
+    status: 'ACTIVE',
     globalAdmin: false,
     headOf: [],
     ...overrides,
@@ -76,10 +79,7 @@ describe('ProfilePage', () => {
     await u.type(screen.getByLabelText('Прізвище'), '  Костинюк  ')
     await u.click(screen.getByRole('button', { name: 'Зберегти' }))
 
-    expect(updateMock).toHaveBeenCalledWith({
-      firstName: 'Максим',
-      lastName: 'Костинюк',
-    })
+    expect(updateMock).toHaveBeenCalledWith('Максим', 'Костинюк')
     expect(await screen.findByText('Профіль збережено')).toBeInTheDocument()
   })
 

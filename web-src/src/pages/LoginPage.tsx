@@ -19,10 +19,12 @@ function LoginPage() {
   const fromState = location.state as {
     from?: string
     verifiedEmail?: string
+    hint?: string
   } | null
   const fromQuery = searchParams.get('from')
-  const from = fromState?.from ?? fromQuery ?? '/admin'
+  const from = fromState?.from ?? fromQuery ?? '/board'
   const verifiedEmail = fromState?.verifiedEmail
+  const hint = fromState?.hint
 
   const [username, setUsername] = useState(verifiedEmail ?? '')
   const [password, setPassword] = useState('')
@@ -31,7 +33,7 @@ function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
 
   if (isAuthenticated) {
-    return <Navigate to={from.startsWith('/') ? from : '/admin'} replace />
+    return <Navigate to={from.startsWith('/') ? from : '/board'} replace />
   }
 
   const onSubmit = async (event: FormEvent) => {
@@ -44,8 +46,8 @@ function LoginPage() {
         setError(result.error)
         return
       }
-      const target = from.startsWith('/') ? from : '/admin'
-      navigate(target, { replace: true })
+      const target = from.startsWith('/') ? from : '/board'
+      void navigate(target, { replace: true })
     } finally {
       setSubmitting(false)
     }
@@ -58,6 +60,8 @@ function LoginPage() {
         <h1 className="panel-page__title">Вхід</h1>
         {verifiedEmail ? (
           <p className="panel-ok">Email підтверджено. Увійдіть паролем.</p>
+        ) : hint ? (
+          <p className="panel-ok">{hint}</p>
         ) : (
           <p className="panel-page__lead">
             Увійдіть акаунтом @ukma.edu.ua (після реєстрації та підтвердження
@@ -105,6 +109,9 @@ function LoginPage() {
             </button>
             <Link to="/register" className="orgs-btn">
               Реєстрація
+            </Link>
+            <Link to="/password-reset" className="orgs-btn">
+              Забули пароль
             </Link>
             <Link to="/verify" className="orgs-btn">
               Підтвердити код

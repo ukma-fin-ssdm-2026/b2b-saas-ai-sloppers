@@ -41,6 +41,9 @@ function advert(overrides: Partial<Advert> = {}): Advert {
     contact: null,
     authorName: 'Теодора Гречко',
     myReplyStatus: null,
+    myReplyId: null,
+    authorRating: { average: null, count: 0 },
+    myRating: null,
     ...overrides,
   }
 }
