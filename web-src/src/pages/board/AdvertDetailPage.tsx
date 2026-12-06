@@ -11,6 +11,7 @@ import {
   withdrawAdvertReply,
 } from '../../api/adverts'
 import { errorMessage } from '../../api/errorMessage'
+import AdvertAuthorRating from '../../components/AdvertAuthorRating'
 import type { Advert, AdvertReply } from '../../types/advert'
 import {
   ADVERT_STATUS_LABELS,
@@ -142,6 +143,8 @@ function AdvertDetailPage() {
           Контакт з’явиться після підтвердження вашого відгуку автором.
         </p>
       )}
+
+      <AdvertAuthorRating advert={advert} onRated={setAdvert} />
 
       {error ? <p className="panel-error">{error}</p> : null}
       {ok ? <p className="panel-ok">{ok}</p> : null}

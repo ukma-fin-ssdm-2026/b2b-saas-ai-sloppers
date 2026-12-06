@@ -4,6 +4,7 @@ import type {
   Organization,
   OrganizationCreateRequest,
   OrganizationUpdateRequest,
+  TagSummary,
 } from '../types/organization'
 import { apiFetch } from './client'
 
@@ -23,11 +24,21 @@ export async function listOrganizations(
   if (params.q !== undefined && params.q !== '') {
     query.set('q', params.q)
   }
+  if (params.tag !== undefined && params.tag !== '') {
+    query.set('tag', params.tag)
+  }
+  if (params.archived) {
+    query.set('archived', 'true')
+  }
 
   const qs = query.toString()
   return apiFetch<OffsetPageOrganization>(
     `/organizations${qs ? `?${qs}` : ''}`,
   )
+}
+
+export async function listOrganizationTags(): Promise<TagSummary[]> {
+  return apiFetch<TagSummary[]>('/organizations/tags')
 }
 
 export async function getOrganization(
@@ -52,6 +63,22 @@ export async function updateOrganization(
   return apiFetch<Organization>(`/organizations/${organizationId}`, {
     method: 'PATCH',
     body: JSON.stringify(body),
+  })
+}
+
+export async function archiveOrganization(
+  organizationId: string,
+): Promise<Organization> {
+  return apiFetch<Organization>(`/organizations/${organizationId}/archive`, {
+    method: 'POST',
+  })
+}
+
+export async function unarchiveOrganization(
+  organizationId: string,
+): Promise<Organization> {
+  return apiFetch<Organization>(`/organizations/${organizationId}/unarchive`, {
+    method: 'POST',
   })
 }
 

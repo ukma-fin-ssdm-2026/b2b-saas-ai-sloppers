@@ -26,6 +26,8 @@ export type OffsetPageEvent = OffsetPage<Event>
 
 export interface ListEventsParams {
   organizationId?: string
+  /** Organization tag filter (FR-039) */
+  tag?: string
   from?: string
   to?: string
   offset?: number

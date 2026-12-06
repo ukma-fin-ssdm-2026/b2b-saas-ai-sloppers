@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ApiError, listEvents } from '../api/events'
-import { listOrganizations } from '../api/organizations'
+import {
+  listOrganizationTags,
+  listOrganizations,
+} from '../api/organizations'
 import type { Event } from '../types/event'
-import type { Organization } from '../types/organization'
+import type { Organization, TagSummary } from '../types/organization'
 import {
   dateInputToFromParam,
   dateInputToToParam,
@@ -20,10 +23,12 @@ function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const organizationId = searchParams.get('organizationId') ?? ''
+  const tag = searchParams.get('tag') ?? ''
   const fromDate = searchParams.get('from') ?? ''
   const toDate = searchParams.get('to') ?? ''
 
   const [orgOptions, setOrgOptions] = useState<Organization[]>([])
+  const [tagOptions, setTagOptions] = useState<TagSummary[]>([])
   const orgById = useMemo(() => {
     const map = new Map<string, Organization>()
     for (const org of orgOptions) map.set(org.id, org)
@@ -62,6 +67,13 @@ function EventsPage() {
     }
 
     void loadOrgs()
+    void listOrganizationTags()
+      .then((tags) => {
+        if (!cancelled) setTagOptions(tags)
+      })
+      .catch(() => {
+        if (!cancelled) setTagOptions([])
+      })
     return () => {
       cancelled = true
     }
@@ -92,6 +104,7 @@ function EventsPage() {
           limit: PAGE_SIZE,
           offset: 0,
           organizationId: organizationId || undefined,
+          tag: tag || undefined,
           from: fromDate ? dateInputToFromParam(fromDate) : undefined,
           to: toDate ? dateInputToToParam(toDate) : undefined,
         })
@@ -118,7 +131,7 @@ function EventsPage() {
     return () => {
       cancelled = true
     }
-  }, [organizationId, fromDate, toDate, filterError, reloadToken])
+  }, [organizationId, tag, fromDate, toDate, filterError, reloadToken])
 
   const loadMore = useCallback(async () => {
     if (loading || loadingMore || !hasMore || filterError) return
@@ -132,6 +145,7 @@ function EventsPage() {
         limit: PAGE_SIZE,
         offset: events.length,
         organizationId: organizationId || undefined,
+        tag: tag || undefined,
         from: fromDate ? dateInputToFromParam(fromDate) : undefined,
         to: toDate ? dateInputToToParam(toDate) : undefined,
       })
@@ -160,6 +174,7 @@ function EventsPage() {
     loading,
     loadingMore,
     organizationId,
+    tag,
     toDate,
   ])
 
@@ -179,7 +194,7 @@ function EventsPage() {
     setSearchParams({}, { replace: true })
   }, [setSearchParams])
 
-  const hasActiveFilters = Boolean(organizationId || fromDate || toDate)
+  const hasActiveFilters = Boolean(organizationId || tag || fromDate || toDate)
   const showEmpty =
     !loading && !error && !filterError && events.length === 0 && !loadingMore
 
@@ -203,6 +218,22 @@ function EventsPage() {
               {orgOptions.map((org) => (
                 <option key={org.id} value={org.id}>
                   {org.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="events-filters__field">
+            <span className="events-filters__label">Тег організації</span>
+            <select
+              className="events-filters__control"
+              value={tag}
+              onChange={(event) => patchParams({ tag: event.target.value })}
+            >
+              <option value="">Усі теги</option>
+              {tagOptions.map((item) => (
+                <option key={item.name} value={item.name}>
+                  {item.name} ({item.organizations})
                 </option>
               ))}
             </select>

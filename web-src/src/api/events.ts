@@ -18,6 +18,9 @@ export async function listEvents(
   if (params.organizationId !== undefined) {
     query.set('organizationId', params.organizationId)
   }
+  if (params.tag !== undefined && params.tag !== '') {
+    query.set('tag', params.tag)
+  }
   if (params.from !== undefined) {
     query.set('from', params.from)
   }

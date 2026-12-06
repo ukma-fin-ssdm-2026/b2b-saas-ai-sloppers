@@ -2,21 +2,26 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   createOrganization,
+  listOrganizationTags,
   listOrganizations,
   uploadOrganizationLogo,
 } from '../../api/organizations'
 import { useAuth } from '../../auth/AuthContext'
+import TagInput from '../../components/TagInput'
 import type { Organization } from '../../types/organization'
 import { apiErrorMessage, suggestSlug } from '../../utils/apiErrorMessage'
 
 function AdminOrganizationsPage() {
   const navigate = useNavigate()
   const { session } = useAuth()
+  const isAdmin = session?.role === 'admin'
   const [items, setItems] = useState<Organization[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
+  const [showArchived, setShowArchived] = useState(false)
+  const [tagSuggestions, setTagSuggestions] = useState<string[]>([])
 
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
@@ -25,6 +30,7 @@ function AdminOrganizationsPage() {
     () => session?.username?.includes('@') ? session.username : '',
   )
   const [description, setDescription] = useState('')
+  const [tags, setTags] = useState<string[]>([])
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -35,7 +41,11 @@ function AdminOrganizationsPage() {
       setLoading(true)
       setError(null)
       try {
-        const page = await listOrganizations({ limit: 100, offset: 0 })
+        const page = await listOrganizations({
+          limit: 100,
+          offset: 0,
+          archived: showArchived || undefined,
+        })
         if (!cancelled) setItems(page.data)
       } catch (err) {
         if (!cancelled) {
@@ -46,6 +56,20 @@ function AdminOrganizationsPage() {
       }
     }
     void load()
+    return () => {
+      cancelled = true
+    }
+  }, [reload, showArchived])
+
+  useEffect(() => {
+    let cancelled = false
+    void listOrganizationTags()
+      .then((list) => {
+        if (!cancelled) setTagSuggestions(list.map((t) => t.name))
+      })
+      .catch(() => {
+        if (!cancelled) setTagSuggestions([])
+      })
     return () => {
       cancelled = true
     }
@@ -79,6 +103,7 @@ function AdminOrganizationsPage() {
         slug: slug.trim(),
         headEmail: headEmail.trim(),
         description: description.trim() || undefined,
+        tags: tags.length > 0 ? tags : undefined,
       })
 
       if (logoFile) {
@@ -98,6 +123,7 @@ function AdminOrganizationsPage() {
       setSlug('')
       setSlugTouched(false)
       setDescription('')
+      setTags([])
       setLogoFile(null)
       setReload((n) => n + 1)
       navigate(`/admin/organizations/${created.id}`)
@@ -173,6 +199,15 @@ function AdminOrganizationsPage() {
         </div>
 
         <div className="panel-field">
+          <TagInput
+            value={tags}
+            onChange={setTags}
+            disabled={saving}
+            suggestions={tagSuggestions}
+          />
+        </div>
+
+        <div className="panel-field">
           <label htmlFor="org-logo">Логотип (опційно)</label>
           <input
             id="org-logo"
@@ -200,9 +235,25 @@ function AdminOrganizationsPage() {
       {error ? <p className="panel-error">{error}</p> : null}
 
       <h2 className="panel-row__title">Каталог</h2>
+      {isAdmin ? (
+        <div className="panel-actions" style={{ marginBottom: '0.75rem' }}>
+          <button
+            type="button"
+            className="orgs-btn"
+            aria-pressed={showArchived}
+            onClick={() => setShowArchived((v) => !v)}
+          >
+            {showArchived ? 'Показати активні' : 'Показати архів'}
+          </button>
+        </div>
+      ) : null}
       {loading ? <p className="panel-row__meta">Завантаження…</p> : null}
       {!loading && items.length === 0 ? (
-        <p className="panel-row__meta">Порожньо — створи організацію вище.</p>
+        <p className="panel-row__meta">
+          {showArchived
+            ? 'Архів порожній.'
+            : 'Порожньо — створи організацію вище.'}
+        </p>
       ) : null}
       <ul className="panel-list">
         {items.map((org) => (
@@ -228,6 +279,8 @@ function AdminOrganizationsPage() {
                   {org.slug}
                   {org.autoPublish ? ' · autoPublish' : ''}
                   {org.logoUrl ? ' · є лого' : ' · без лого'}
+                  {org.archivedAt ? ' · архів' : ''}
+                  {org.tags?.length ? ` · ${org.tags.join(', ')}` : ''}
                 </p>
               </div>
               <div className="panel-row__actions">

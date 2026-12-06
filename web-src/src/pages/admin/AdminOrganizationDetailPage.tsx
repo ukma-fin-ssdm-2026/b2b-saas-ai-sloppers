@@ -1,19 +1,26 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
+  archiveOrganization,
   deleteOrganization,
   deleteOrganizationLogo,
   getOrganization,
+  listOrganizationTags,
+  unarchiveOrganization,
   updateOrganization,
   uploadOrganizationLogo,
 } from '../../api/organizations'
+import { useAuth } from '../../auth/AuthContext'
 import OrganizationHeadsPanel from '../../components/OrganizationHeadsPanel'
+import TagInput from '../../components/TagInput'
 import type { Organization } from '../../types/organization'
 import { apiErrorMessage } from '../../utils/apiErrorMessage'
 
 function AdminOrganizationDetailPage() {
   const { organizationId } = useParams<{ organizationId: string }>()
   const navigate = useNavigate()
+  const { session } = useAuth()
+  const isAdmin = session?.role === 'admin'
 
   const [org, setOrg] = useState<Organization | null>(null)
   const [loading, setLoading] = useState(true)
@@ -21,6 +28,8 @@ function AdminOrganizationDetailPage() {
   const [message, setMessage] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [archiving, setArchiving] = useState(false)
+  const [tagSuggestions, setTagSuggestions] = useState<string[]>([])
 
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
@@ -28,6 +37,7 @@ function AdminOrganizationDetailPage() {
   const [instagramHandle, setInstagramHandle] = useState('')
   const [contactEmail, setContactEmail] = useState('')
   const [autoPublish, setAutoPublish] = useState(false)
+  const [tags, setTags] = useState<string[]>([])
 
   useEffect(() => {
     if (!organizationId) return
@@ -46,6 +56,7 @@ function AdminOrganizationDetailPage() {
         setInstagramHandle(loaded.instagramHandle ?? '')
         setContactEmail(loaded.contactEmail ?? '')
         setAutoPublish(loaded.autoPublish)
+        setTags(loaded.tags ?? [])
       } catch (err) {
         if (!cancelled) {
           setError(apiErrorMessage(err, 'Не вдалося завантажити'))
@@ -56,6 +67,13 @@ function AdminOrganizationDetailPage() {
     }
 
     void load()
+    void listOrganizationTags()
+      .then((list) => {
+        if (!cancelled) setTagSuggestions(list.map((t) => t.name))
+      })
+      .catch(() => {
+        if (!cancelled) setTagSuggestions([])
+      })
     return () => {
       cancelled = true
     }
@@ -75,13 +93,43 @@ function AdminOrganizationDetailPage() {
         instagramHandle: instagramHandle.trim() || undefined,
         contactEmail: contactEmail.trim() || undefined,
         autoPublish,
+        tags,
       })
       setOrg(updated)
+      setTags(updated.tags ?? [])
       setMessage('Збережено')
     } catch (err) {
       setError(apiErrorMessage(err, 'Збереження не вдалося'))
     } finally {
       setSaving(false)
+    }
+  }
+
+  const onToggleArchive = async () => {
+    if (!organizationId || !org) return
+    const archived = Boolean(org.archivedAt)
+    if (
+      !window.confirm(
+        archived
+          ? 'Повернути організацію з архіву?'
+          : 'Архівувати організацію? Вона зникне з каталогу.',
+      )
+    ) {
+      return
+    }
+    setArchiving(true)
+    setError(null)
+    setMessage(null)
+    try {
+      const updated = archived
+        ? await unarchiveOrganization(organizationId)
+        : await archiveOrganization(organizationId)
+      setOrg(updated)
+      setMessage(archived ? 'Повернуто з архіву' : 'Організацію архівовано')
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Не вдалося змінити архів'))
+    } finally {
+      setArchiving(false)
     }
   }
 
@@ -146,6 +194,9 @@ function AdminOrganizationDetailPage() {
         <Link to="/admin/organizations">← Організації</Link>
       </p>
       <h2 className="panel-row__title">{org.name}</h2>
+      {org.archivedAt ? (
+        <p className="panel-hint">В архіві з {org.archivedAt}</p>
+      ) : null}
       <div className="panel-actions" style={{ marginBottom: '1.25rem' }}>
         <Link className="orgs-btn" to={`/admin/organizations/${org.id}/events`}>
           Кабінет подій
@@ -153,6 +204,20 @@ function AdminOrganizationDetailPage() {
         <Link className="orgs-btn" to={`/organizations/${org.id}`}>
           На сайті
         </Link>
+        {isAdmin ? (
+          <button
+            type="button"
+            className="orgs-btn"
+            disabled={archiving}
+            onClick={() => void onToggleArchive()}
+          >
+            {archiving
+              ? '…'
+              : org.archivedAt
+                ? 'З архіву'
+                : 'В архів'}
+          </button>
+        ) : null}
       </div>
       {message ? <p className="panel-ok">{message}</p> : null}
       {error ? <p className="panel-error">{error}</p> : null}
@@ -214,6 +279,14 @@ function AdminOrganizationDetailPage() {
             />
             autoPublish (спаршені події без модерації)
           </label>
+          <div className="panel-field">
+            <TagInput
+              value={tags}
+              onChange={setTags}
+              disabled={saving}
+              suggestions={tagSuggestions}
+            />
+          </div>
           <div className="panel-actions">
             <button type="submit" className="orgs-btn" disabled={saving}>
               {saving ? 'Збереження…' : 'Зберегти'}

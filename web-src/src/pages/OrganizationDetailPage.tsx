@@ -12,6 +12,7 @@ import OrganizationRatingPanel from '../components/OrganizationRatingPanel'
 import type { Event } from '../types/event'
 import type { Organization } from '../types/organization'
 import { formatEventDateTime } from '../utils/datetime'
+import '../components/TagInput.css'
 import './OrganizationDetailPage.css'
 import './OrganizationsPage.css'
 
@@ -338,6 +339,20 @@ function OrganizationDetailPage() {
               initial={organization.rating}
               loginHref={loginFrom}
             />
+
+            {(organization.tags ?? []).length > 0 ? (
+              <p className="org-detail__tags" aria-label="Теги">
+                {(organization.tags ?? []).map((tag) => (
+                  <Link
+                    key={tag}
+                    className="tag-chip"
+                    to={`/organizations?tag=${encodeURIComponent(tag)}`}
+                  >
+                    {tag}
+                  </Link>
+                ))}
+              </p>
+            ) : null}
 
             {organization.description ? (
               <p className="org-detail__description">{organization.description}</p>
