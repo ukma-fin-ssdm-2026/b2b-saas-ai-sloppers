@@ -74,10 +74,25 @@ class SupabaseImageStorageTest {
                 .andExpect(method(HttpMethod.DELETE))
                 .andRespond(withSuccess("{\"message\":\"Successfully deleted\"}", MediaType.APPLICATION_JSON));
 
-        storage.deleteQuietly(PROJECT + "/storage/v1/object/public/images/organizations/42/logo-abc.png");
-        storage.deleteQuietly("https://evil.example.com/whatever.png");
-        storage.deleteQuietly(null);
+        assertThat(storage.deleteQuietly(PROJECT + "/storage/v1/object/public/images/organizations/42/logo-abc.png"))
+                .isTrue();
+        assertThat(storage.deleteQuietly("https://evil.example.com/whatever.png")).isTrue();
+        assertThat(storage.deleteQuietly(null)).isTrue();
 
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("deleteQuietly: 404 — файла вже немає, це успіх; інша помилка — false, щоб повторити пізніше")
+    void deleteQuietlyReportsWhetherFileIsGone() {
+        String url = PROJECT + "/storage/v1/object/public/images/organizations/42/logo-abc.png";
+        server.expect(requestTo(API + "/object/images/organizations/42/logo-abc.png"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+        server.expect(requestTo(API + "/object/images/organizations/42/logo-abc.png"))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+        assertThat(storage.deleteQuietly(url)).isTrue();
+        assertThat(storage.deleteQuietly(url)).isFalse();
         server.verify();
     }
 
@@ -104,7 +119,7 @@ class SupabaseImageStorageTest {
                         {"prefixes":["organizations/42/logo-a.png","organizations/42/events/e1/image-b.jpg"]}"""))
                 .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
 
-        storage.deleteFolderQuietly("organizations/42");
+        assertThat(storage.deleteFolderQuietly("organizations/42")).isTrue();
 
         server.verify();
     }
@@ -114,13 +129,14 @@ class SupabaseImageStorageTest {
     void deleteFolderEmptyAndFailure() {
         server.expect(requestTo(API + "/object/list/images"))
                 .andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
-        storage.deleteFolderQuietly("organizations/empty");
+        assertThat(storage.deleteFolderQuietly("organizations/empty")).isTrue();
         server.verify();
 
         server.reset();
         server.expect(requestTo(API + "/object/list/images"))
                 .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
-        assertThatNoException().isThrownBy(() -> storage.deleteFolderQuietly("organizations/42"));
+        assertThatNoException().isThrownBy(() -> assertThat(storage.deleteFolderQuietly("organizations/42"))
+                .as("невдача → false, і ImageService поставить папку в чергу").isFalse());
         server.verify();
     }
 }

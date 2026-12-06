@@ -39,6 +39,7 @@
 - SpotBugs: прибрано `VA_FORMAT_STRING_USES_NEWLINE` у `JdbcEventRepository` і `RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE` у `JdbcSubscriptionRepository` (`SELECT EXISTS` замість `COUNT(*)`), `NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE` у `GlobalExceptionHandler`, `UPM_UNCALLED_PRIVATE_METHOD` у `GlobalExceptionHandlerTest`
 - SpotBugs: прибрано решту знахідок. `UNSAFE_HASH_EQUALS` (порівняння хешів коду за сталий час), `TRUNCATE` у `TestDatabase` — один сталий запит замість склеєного рядка, null-безпечне ім'я файлу міграції. Обґрунтовані винятки в `spotbugs-exclude.xml`: несеріалізовне поле `ApiException` (`SE_BAD_FIELD`), джитер повторів (`PREDICTABLE_RANDOM`), перевірений `X-Request-Id` (`HTTP_RESPONSE_SPLITTING`), довірений SQL міграцій і спільний `DataSource` у `TestDatabase`
 - Тести з PostgreSQL (`Jdbc*RepositoryTest`, `DatabaseConflictsPostgresTest`, `QueryTimeoutTest`) і `OrganizationFlowIntegrationTest` позначено `@Tag("integration")`: без цього вони потрапляли в швидкий набір, якому Docker не потрібен
+- Static Analysis (`sonar.yml`) запускає й повільний набір тестів: покриття Jdbc-репозиторіїв і контролерів, які перевіряють лише інтеграційні тести, тепер потрапляє в звіт JaCoCo для Sonar (`jacoco-report-with-integration` після Failsafe). Без цього «Coverage on New Code» не досягав 80 %
 
 ## [1.0.1] - 2026-11-08
 
