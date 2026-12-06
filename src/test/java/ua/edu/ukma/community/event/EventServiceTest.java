@@ -132,6 +132,19 @@ class EventServiceTest {
             assertThat(page.data()).containsExactly(visible);
             assertThat(page.pagination().total()).isEqualTo(1);
         }
+
+        @Test
+        @DisplayName("TC-005, FR-039: тег, організація й дати поєднуються; тег іде в сервіс організацій як є")
+        void combinesTagWithOrganizationAndDates() {
+            OffsetDateTime from = NOW.plusDays(1);
+            OffsetDateTime to = NOW.plusDays(10);
+            Event tagged = event(ORG_ID, EventStatus.PUBLISHED, true, NOW.plusDays(2));
+            Event untagged = event(OTHER_ORG_ID, EventStatus.PUBLISHED, true, NOW.plusDays(3));
+            when(organizations.idsWithTag("Дебати")).thenReturn(Set.of(ORG_ID));
+            when(repository.findPublishedBetween(null, from, to)).thenReturn(List.of(untagged, tagged));
+
+            assertThat(service.digest(null, "Дебати", from, to, 20, 0).data()).containsExactly(tagged);
+        }
     }
 
     @Test

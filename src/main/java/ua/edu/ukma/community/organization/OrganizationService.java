@@ -120,6 +120,11 @@ public class OrganizationService {
         return organizations.findArchivedIds();
     }
 
+    /** Організації з тегом (FR-019, FR-039); тег нормалізується так само, як при збереженні. */
+    public Set<UUID> idsWithTag(String tag) {
+        return organizations.findIdsByTag(OrganizationTags.normalize(tag));
+    }
+
     public synchronized Organization create(OrganizationCreateRequest request) {
         ensureSlugFree(request.slug(), null);
         List<String> tags = OrganizationTags.fromRequest(request.tags());

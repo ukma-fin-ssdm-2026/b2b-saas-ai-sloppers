@@ -18,6 +18,9 @@ public interface OrganizationRepository {
     /** Ідентифікатори архівованих організацій: їхні події не потрапляють у дайджест (FR-015). */
     Set<UUID> findArchivedIds();
 
+    /** Ідентифікатори організацій з тегом {@code tag} (уже нормалізованим), зокрема архівованих. */
+    Set<UUID> findIdsByTag(String tag);
+
     boolean existsBySlug(String slug, UUID excludedId);
 
     /** Зберігає організацію разом з тегами: набір тегів у сховищі стає рівно {@code organization.tags()}. */

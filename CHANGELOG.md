@@ -22,10 +22,13 @@
 - Архівування організацій (FR-015): `POST /organizations/{id}/archive` і `/unarchive` (лише Global Admin). Архівована організація зникає з каталогу, її події — з дайджесту, деталей і експорту в календар; профіль бачать лише Global Admin і її голови; `GET /organizations?archived=true` — список архіву для адміна. Нові події, публікація й підписка → `409 ORGANIZATION_ARCHIVED`; пости скрейпера ігноруються
 - Міграція `V10__add_organization_tags_and_archive.sql`: `organization.archived_at`, таблиці `tag`, `organization_tag`
 - Тести `JdbcOrganizationRepository` на вбудованому PostgreSQL і наскрізний `OrganizationFlowIntegrationTest`
+- Фільтр дайджесту подій за тегом організації (FR-039, TC-005): `GET /events?tag=`, поєднується з `organizationId` і датами
+- Тести `JdbcEventRepository` і `JdbcSubscriptionRepository` на вбудованому PostgreSQL: межі дайджесту, `null`-фільтри (інцидент #110), унікальність поста скрейпера, каскади, відбір активних підписників
 
 ### Changed
 
 - Пошук у каталозі організацій (FR-018, TC-010) іде за назвою, описом, slug і тегами, без урахування закінчень слів («дебати» знаходить «Дебатний клуб»); кожне слово запиту має знайтися
+- SpotBugs: прибрано `VA_FORMAT_STRING_USES_NEWLINE` у `JdbcEventRepository` і `RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE` у `JdbcSubscriptionRepository` (`SELECT EXISTS` замість `COUNT(*)`)
 
 ## [1.0.1] - 2026-11-08
 

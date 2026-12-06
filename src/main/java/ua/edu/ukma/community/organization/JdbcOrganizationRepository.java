@@ -91,6 +91,17 @@ public class JdbcOrganizationRepository implements OrganizationRepository {
     }
 
     @Override
+    public Set<UUID> findIdsByTag(String tag) {
+        return jdbc.sql("""
+                        SELECT ot.organization_id
+                        FROM organization_tag ot JOIN tag t ON t.id = ot.tag_id
+                        WHERE t.name = ?""")
+                .param(tag)
+                .query(UUID.class)
+                .set();
+    }
+
+    @Override
     public boolean existsBySlug(String slug, UUID excludedId) {
         return jdbc.sql("""
                         SELECT EXISTS (

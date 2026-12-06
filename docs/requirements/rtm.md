@@ -145,7 +145,7 @@
 | TC-002 | US-001, FR-001 | Реєстрація з доменом `@gmail.com` відхиляється з поясненням | П-1 ⏳ |
 | TC-003 | US-001, FR-003, FR-004 | Код після 15 хвилин або 5 невдалих спроб недійсний; новий код активує акаунт | П-2 ⏳ |
 | TC-004 | US-002, FR-007, FR-038 | Каталог подій доступний без токена, показує лише майбутні опубліковані події | П-10 ✅ `EventServiceTest.Digest#onlyPublishedUpcomingSortedByStart`, `#boundariesAreInclusiveLowerExclusiveUpper`, `#pastFromIsClampedToNow` |
-| TC-005 | US-002, FR-039 | Комбінований фільтр за організацією, тегом і датами повертає коректну вибірку | П-10 частково ✅ `EventServiceTest.Digest#filtersByOrganization` (дати — 🟡; тег організації вже є — FR-019, але фільтра подій за ним ще немає ⏳) |
+| TC-005 | US-002, FR-039 | Комбінований фільтр за організацією, тегом і датами повертає коректну вибірку | П-10 ✅ `EventServiceTest.Digest#filtersByOrganization`, `#combinesTagWithOrganizationAndDates`, `InMemoryEventRepositoryTest#filtersByOrganizationTag`, `JdbcEventRepositoryTest#findPublishedBetweenBounds`, `#nullFiltersMeanNoFilter`, `OrganizationFlowIntegrationTest#eventsFilteredByOrganizationTag` |
 | TC-006 | US-002, FR-030, FR-015 | Події «На модерації», «Відхилено» та події архівованих організацій не повертаються | П-10 ✅ `EventServiceTest#getPublishedHidesPendingEvent`, `#getPublishedHidesArchivedOrganizationEvent`, `Digest#hidesEventsOfArchivedOrganizations`, `OrganizationFlowIntegrationTest#archiveLifecycle` |
 | TC-007 | US-003, FR-041 | Google Calendar deep link містить назву, час, локацію й опис події | П-11 🟡 |
 | TC-008 | US-003, FR-042, NFR-011 | Файл `.ics` відповідає RFC 5545 та імпортується в Google Calendar і Apple Calendar | П-11 🟡 |
