@@ -38,4 +38,11 @@ public class InMemoryUserRepository implements UserRepository {
         store.put(user.id(), user);
         return user;
     }
+
+    @Override
+    public boolean deletePending(UUID id) {
+        User user = store.get(id);
+        // remove(key, value): якщо акаунт тим часом змінився (підтвердили), він лишається
+        return user != null && user.status() == UserStatus.PENDING && store.remove(id, user);
+    }
 }

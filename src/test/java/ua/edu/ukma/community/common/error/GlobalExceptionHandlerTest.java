@@ -8,6 +8,8 @@ import org.springframework.context.MessageSourceResolvable;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.core.DefaultParameterNameDiscoverer;
 import org.springframework.core.MethodParameter;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 import java.lang.reflect.Method;
+import java.sql.SQLException;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,6 +54,55 @@ class GlobalExceptionHandlerTest {
         ApiError error = GlobalExceptionHandler.body(ErrorCode.FORBIDDEN, "нема прав", List.of()).error();
 
         assertThat(error.requestId()).isEqualTo("req_from_filter");
+    }
+
+    @Test
+    @DisplayName("R11: відоме обмеження → той самий код, що й від перевірки в сервісі, без значень з БД")
+    void knownConstraintMapsToDomainCode() {
+        DuplicateKeyException ex = new DuplicateKeyException("PreparedStatementCallback; SQL [INSERT ...]",
+                new SQLException("ERROR: duplicate key value violates unique constraint \"organization_slug_key\"\n"
+                        + "  Detail: Key (slug)=(debate-club) already exists."));
+
+        ResponseEntity<ErrorResponse> response = handler.handleIntegrityViolation(ex);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(409);
+        ApiError error = response.getBody().error();
+        assertThat(error.code()).isEqualTo(ErrorCode.SLUG_ALREADY_EXISTS);
+        assertThat(error.details()).singleElement().satisfies(v -> {
+            assertThat(v.field()).isEqualTo("slug");
+            assertThat(v.providedValue()).isNull();
+        });
+        assertThat(error.message()).doesNotContain("debate-club");
+    }
+
+    @Test
+    @DisplayName("R11: невідоме обмеження, зовнішній ключ чи NOT NULL → 409 CONFLICT, а не 500")
+    void otherViolationsAreGenericConflict() {
+        List<DataIntegrityViolationException> violations = List.of(
+                new DuplicateKeyException("dup", new SQLException(
+                        "ERROR: duplicate key value violates unique constraint \"event_source_post_key\"")),
+                new DataIntegrityViolationException("fk", new SQLException("ERROR: insert or update on table "
+                        + "\"organization_subscription\" violates foreign key constraint \"x_fkey\"")),
+                new DataIntegrityViolationException("null", new SQLException(
+                        "ERROR: null value in column \"title\" of relation \"event\" violates not-null constraint")));
+
+        for (DataIntegrityViolationException ex : violations) {
+            ResponseEntity<ErrorResponse> response = handler.handleIntegrityViolation(ex);
+
+            assertThat(response.getStatusCode().value()).isEqualTo(409);
+            assertThat(response.getBody().error().code()).isEqualTo(ErrorCode.CONFLICT);
+        }
+    }
+
+    @Test
+    @DisplayName("ім'я обмеження шукається по всьому ланцюжку причин")
+    void constraintNameFromNestedCause() {
+        Exception nested = new RuntimeException("wrapper", new IllegalStateException("middle",
+                new SQLException("violates check constraint \"organization_slug_format\"")));
+
+        assertThat(DatabaseConflicts.constraintName(nested)).contains("organization_slug_format");
+        assertThat(DatabaseConflicts.constraintName(new RuntimeException("no name here"))).isEmpty();
+        assertThat(DatabaseConflicts.of(null)).isEqualTo(DatabaseConflicts.GENERIC);
     }
 
     @Test
@@ -100,8 +152,9 @@ class GlobalExceptionHandlerTest {
         return new MethodParameter(method, index);
     }
 
+    // не private: метод викликається лише через рефлексію, а приватний SpotBugs вважає мертвим (UPM)
     @SuppressWarnings("unused")
-    private void sample(@RequestParam(name = "q") String named,
+    void sample(@RequestParam(name = "q") String named,
                         @RequestParam String unnamed,
                         @PathVariable(name = "orgId") String pathNamed) {
     }

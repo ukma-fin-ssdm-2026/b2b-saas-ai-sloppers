@@ -52,15 +52,7 @@ spec:
                 secretKeyRef:
                   name: postgres-app
                   key: password
-            # failover: drop connections to the old primary in seconds, not minutes
-            - name: SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT
-              value: "5000"
-            - name: SPRING_DATASOURCE_HIKARI_VALIDATION_TIMEOUT
-              value: "2000"
-            - name: SPRING_DATASOURCE_HIKARI_KEEPALIVE_TIME
-              value: "30000"
-            - name: SPRING_DATASOURCE_HIKARI_MAX_LIFETIME
-              value: "600000"
+            # Hikari and query timeouts live in application.properties (R8), so they also apply outside Kubernetes
             - name: JAVA_TOOL_OPTIONS
               value: "-XX:MaxRAMPercentage=75"
           # AUTH_JWT_SECRET, AUTH_ADMIN_EMAILS, SUPABASE_*, SPRING_MAIL_*, MAIL_FROM.

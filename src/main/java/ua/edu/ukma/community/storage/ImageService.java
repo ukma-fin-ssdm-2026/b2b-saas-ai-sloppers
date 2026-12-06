@@ -7,7 +7,6 @@ import ua.edu.ukma.community.common.error.ErrorCode;
 import ua.edu.ukma.community.common.error.FieldViolation;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.UUID;
 
@@ -57,7 +56,10 @@ public class ImageService {
         try {
             return file.getBytes();
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            // клієнт обірвав завантаження чи тимчасовий файл зник: це не збій сервера (R11)
+            throw new ApiException(ErrorCode.MALFORMED_REQUEST,
+                    "Не вдалося прочитати файл: завантаження обірвалося. Спробуйте ще раз",
+                    List.of(new FieldViolation("file", "Файл прочитано не повністю", file.getOriginalFilename())));
         }
     }
 }

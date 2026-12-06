@@ -2,6 +2,7 @@ package ua.edu.ukma.community.config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.aop.interceptor.AsyncUncaughtExceptionHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,6 +10,7 @@ import org.springframework.scheduling.annotation.AsyncConfigurer;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
+import java.util.Map;
 import java.util.concurrent.RejectedExecutionHandler;
 import java.util.concurrent.ThreadPoolExecutor;
 
@@ -61,10 +63,36 @@ public class AsyncConfig implements AsyncConfigurer {
         executor.setMaxPoolSize(threads);
         executor.setQueueCapacity(queueCapacity);
         executor.setRejectedExecutionHandler(dropAndLog(threadPrefix));
+        executor.setTaskDecorator(AsyncConfig::withCallerMdc);
         // при зупинці поду даємо дописати листи, що вже в черзі
         executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(SHUTDOWN_WAIT_SECONDS);
         return executor;
+    }
+
+    /**
+     * Фонова задача логує з тим самим {@code requestId}, що й запит, який її запустив (R4): невдалий лист
+     * підписнику знаходиться в логах поруч із публікацією події, що його спричинила.
+     */
+    static Runnable withCallerMdc(Runnable task) {
+        Map<String, String> callerContext = MDC.getCopyOfContextMap();
+        return () -> {
+            Map<String, String> workerContext = MDC.getCopyOfContextMap();
+            setMdc(callerContext);
+            try {
+                task.run();
+            } finally {
+                setMdc(workerContext);
+            }
+        };
+    }
+
+    private static void setMdc(Map<String, String> context) {
+        if (context == null) {
+            MDC.clear();
+        } else {
+            MDC.setContextMap(context);
+        }
     }
 
     static RejectedExecutionHandler dropAndLog(String pool) {

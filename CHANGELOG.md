@@ -28,7 +28,11 @@
 ### Changed
 
 - Пошук у каталозі організацій (FR-018, TC-010) іде за назвою, описом, slug і тегами, без урахування закінчень слів («дебати» знаходить «Дебатний клуб»); кожне слово запиту має знайтися
-- SpotBugs: прибрано `VA_FORMAT_STRING_USES_NEWLINE` у `JdbcEventRepository` і `RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE` у `JdbcSubscriptionRepository` (`SELECT EXISTS` замість `COUNT(*)`)
+- Надійність (Лаб 9): лист з кодом підтвердження чи скидання пароля надсилається лише після збереження коду в БД і поза монітором сервісу; якщо лист не пішов, новий акаунт видаляється, а при повторному коді повертається попередній (R9)
+- Порушення обмежень БД повертають 409 з доменним кодом (`SLUG_ALREADY_EXISTS`, `EMAIL_ALREADY_REGISTERED` тощо) або новим `CONFLICT` замість 500; обірване завантаження файлу — 400 `MALFORMED_REQUEST` (R11)
+- Тайм-аут SQL-запитів 5 с (`spring.jdbc.template.query-timeout`, змінна `DB_QUERY_TIMEOUT`); тайм-аути Hikari перенесено з `deployment.yaml` в `application.properties` (R8)
+- `requestId` з тіла помилки тепер є в заголовку `X-Request-Id` і в кожному рядку логу запиту, зокрема у фонових задачах (R4)
+- SpotBugs: прибрано `VA_FORMAT_STRING_USES_NEWLINE` у `JdbcEventRepository` і `RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE` у `JdbcSubscriptionRepository` (`SELECT EXISTS` замість `COUNT(*)`), `NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE` у `GlobalExceptionHandler`, `UPM_UNCALLED_PRIVATE_METHOD` у `GlobalExceptionHandlerTest`
 
 ## [1.0.1] - 2026-11-08
 
