@@ -35,8 +35,8 @@ public record ScraperSource(
         Objects.requireNonNull(updatedAt, "updatedAt");
     }
 
-    public String username() {
-        return InstagramAccount.fromProfileUrl(url).username();
+    public String handle() {
+        return InstagramAccount.fromProfileUrl(url).handle();
     }
 
     public ScraperSource withEnabled(boolean newEnabled, OffsetDateTime now) {

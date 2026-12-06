@@ -349,7 +349,9 @@ class RegistrationServiceTest {
 
     private static void await(CountDownLatch latch) {
         try {
-            latch.await(5, TimeUnit.SECONDS);
+            if (!latch.await(5, TimeUnit.SECONDS)) {
+                throw new AssertionError("тест не відпустив «повільний лист» за 5 с");
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

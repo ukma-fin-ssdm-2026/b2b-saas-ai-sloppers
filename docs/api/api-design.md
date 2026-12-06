@@ -126,7 +126,7 @@
 ### Ресурс Sources (джерела подій)
 
 - **Кінцеві точки:** `/organizations/{organizationId}/sources`; FR-021, FR-022, FR-028
-- **Атрибути:** `id`, `organizationId`, `type` (`INSTAGRAM`), `username`, `url` (канонічне посилання на профіль), `enabled`, `lastRunAt`, `lastRunStatus` (`SUCCESS` | `FAILED`, `null` — ще не запускався), `lastError` (лише для `FAILED`, ≤ 500), `createdAt`, `updatedAt`
+- **Атрибути:** `id`, `organizationId`, `type` (`INSTAGRAM`), `handle` (ім'я акаунта без `@`), `url` (канонічне посилання на профіль), `enabled`, `lastRunAt`, `lastRunStatus` (`SUCCESS` | `FAILED`, `null` — ще не запускався), `lastError` (лише для `FAILED`, ≤ 500), `createdAt`, `updatedAt`
 - **Правила:**
     * керують лише голови цієї організації; Global Admin без ролі голови — `403`, як і для подій організації
     * `account` приймає `ukma.debate`, `@ukma.debate` або посилання на профіль (зокрема з `?igsh=…`); посилання не на Instagram, на допис (`/p/…`, `/reel/…`) чи невалідний username — `400 VALIDATION_ERROR` з полем `account` і поясненням; `type`, крім `INSTAGRAM`, — `400` з полем `type` (FR-067)

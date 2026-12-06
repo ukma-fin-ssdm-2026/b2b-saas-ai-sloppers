@@ -29,7 +29,7 @@ class InstagramAccountTest {
     void acceptsUsernamesAndProfileLinks(String raw, String username) {
         InstagramAccount account = InstagramAccount.parse(raw);
 
-        assertThat(account.username()).isEqualTo(username);
+        assertThat(account.handle()).isEqualTo(username);
         assertThat(account.profileUrl()).isEqualTo("https://www.instagram.com/" + username + "/");
     }
 
@@ -61,6 +61,6 @@ class InstagramAccountTest {
     void profileUrlRoundTrips(String username) {
         String url = new InstagramAccount(username).profileUrl();
 
-        assertThat(InstagramAccount.fromProfileUrl(url).username()).isEqualTo(username);
+        assertThat(InstagramAccount.fromProfileUrl(url).handle()).isEqualTo(username);
     }
 }

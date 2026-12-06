@@ -10,8 +10,8 @@ public record SourceResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID organizationId,
         @Schema(example = "INSTAGRAM", requiredMode = Schema.RequiredMode.REQUIRED) SourceType type,
-        @Schema(description = "Instagram username у нижньому регістрі", example = "ukma.debate",
-                requiredMode = Schema.RequiredMode.REQUIRED) String username,
+        @Schema(description = "Ім'я Instagram-акаунта без @, у нижньому регістрі", example = "ukma.debate",
+                requiredMode = Schema.RequiredMode.REQUIRED) String handle,
         @Schema(description = "Канонічне посилання на профіль", example = "https://www.instagram.com/ukma.debate/",
                 requiredMode = Schema.RequiredMode.REQUIRED) String url,
         @Schema(description = "Чи опитує воркер це джерело (FR-022)", requiredMode = Schema.RequiredMode.REQUIRED)
@@ -27,7 +27,7 @@ public record SourceResponse(
 ) {
 
     public static SourceResponse from(ScraperSource s) {
-        return new SourceResponse(s.id(), s.organizationId(), s.type(), s.username(), s.url(), s.enabled(),
+        return new SourceResponse(s.id(), s.organizationId(), s.type(), s.handle(), s.url(), s.enabled(),
                 s.lastRunAt(), s.lastRunStatus(), s.lastError(), s.createdAt(), s.updatedAt());
     }
 }

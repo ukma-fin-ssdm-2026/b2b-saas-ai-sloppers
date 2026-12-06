@@ -6,11 +6,7 @@ import java.util.List;
 public class ApiException extends RuntimeException {
 
     private final ErrorCode code;
-    /**
-     * {@code transient}: виняток живе в межах одного запиту й ніколи не серіалізується, а {@link FieldViolation}
-     * містить довільне {@code providedValue}, яке серіалізувати й не слід (SpotBugs SE_BAD_FIELD).
-     */
-    private final transient List<FieldViolation> details;
+    private final List<FieldViolation> details;
 
     public ApiException(ErrorCode code, String message) {
         this(code, message, List.of());

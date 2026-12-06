@@ -11,10 +11,12 @@ servers:
 - description: Generated server url
   url: http://localhost:8080
 tags:
-- description: "Реєстрація з поштою @ukma.edu.ua, вхід, поточний користувач"
-  name: Auth
+- description: "Instagram-джерела, з яких скрейпер збирає події"
+  name: Sources
 - description: Каталог студентських організацій
   name: Organizations
+- description: "Реєстрація з поштою @ukma.edu.ua, вхід, поточний користувач"
+  name: Auth
 - description: Голови організацій і журнал змін ролей
   name: Heads
 - description: "Дошка оголошень: пошук команди чи компанії, відгуки"
@@ -2124,6 +2126,176 @@ paths:
       summary: Журнал змін ролей
       tags:
       - Heads
+  /api/v1/organizations/{organizationId}/sources:
+    get:
+      description: Голова організації. Кожне джерело — з часом і статусом останнього
+        запуску збору (FR-028).
+      operationId: listSources
+      parameters:
+      - description: Ідентифікатор організації (UUID)
+        example: 3f6c1f0e-8a2b-4c1d-9e7a-1b2c3d4e5f60
+        in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SourceResponse"
+          description: "Джерела, від найстарішого"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+      - bearerAuth: []
+      summary: Джерела організації
+      tags:
+      - Sources
+    post:
+      description: Голова організації (FR-021). Досить вставити посилання на профіль
+        чи username — джерело стає активним одразу. Інший тип джерела чи посилання
+        не на Instagram-профіль — 400 VALIDATION_ERROR з поясненням; уже підключений
+        акаунт — 409 SOURCE_ALREADY_EXISTS; організація в архіві — 409 ORGANIZATION_ARCHIVED.
+      operationId: addSource
+      parameters:
+      - description: Ідентифікатор організації (UUID)
+        example: 3f6c1f0e-8a2b-4c1d-9e7a-1b2c3d4e5f60
+        in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceCreateRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SourceResponse"
+          description: Джерело підключено
+          headers:
+            Location:
+              description: URL джерела
+              schema:
+                type: string
+                format: uri
+              style: simple
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      security:
+      - bearerAuth: []
+      summary: Підключити Instagram-джерело
+      tags:
+      - Sources
+  /api/v1/organizations/{organizationId}/sources/{sourceId}:
+    delete:
+      description: Голова організації (FR-022). Зібрані з джерела події лишаються.
+      operationId: deleteSource
+      parameters:
+      - description: Ідентифікатор організації (UUID)
+        example: 3f6c1f0e-8a2b-4c1d-9e7a-1b2c3d4e5f60
+        in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - description: Ідентифікатор джерела (UUID)
+        example: 50000000-0000-4000-8000-000000000001
+        in: path
+        name: sourceId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Джерело видалено
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+      - bearerAuth: []
+      summary: Видалити джерело
+      tags:
+      - Sources
+    patch:
+      description: Голова організації (FR-022). Вимкнене джерело воркер не опитує;
+        зібрані події лишаються.
+      operationId: updateSource
+      parameters:
+      - description: Ідентифікатор організації (UUID)
+        example: 3f6c1f0e-8a2b-4c1d-9e7a-1b2c3d4e5f60
+        in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - description: Ідентифікатор джерела (UUID)
+        example: 50000000-0000-4000-8000-000000000001
+        in: path
+        name: sourceId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceUpdateRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SourceResponse"
+          description: Джерело оновлено
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+      - bearerAuth: []
+      summary: Увімкнути чи вимкнути джерело
+      tags:
+      - Sources
   /api/v1/organizations/{organizationId}/subscription:
     delete:
       operationId: unsubscribeFromOrganization
@@ -2556,6 +2728,7 @@ components:
           - HEAD_NOT_FOUND
           - COMPLAINT_NOT_FOUND
           - BANNED_WORD_NOT_FOUND
+          - SOURCE_NOT_FOUND
           - ROUTE_NOT_FOUND
           - METHOD_NOT_ALLOWED
           - SLUG_ALREADY_EXISTS
@@ -2573,6 +2746,7 @@ components:
           - ALREADY_RATED
           - ADVERT_NOT_CLOSED
           - ORGANIZATION_ARCHIVED
+          - SOURCE_ALREADY_EXISTS
           - CONFLICT
           - TOO_MANY_REQUESTS
           - PAYLOAD_TOO_LARGE
@@ -3571,6 +3745,93 @@ components:
       - organizationId
       - targetEmail
       - targetUserId
+    SourceCreateRequest:
+      type: object
+      description: Підключення джерела подій (FR-021)
+      properties:
+        account:
+          type: string
+          description: "Instagram-акаунт організації: username, @username або поси\
+            лання на профіль"
+          example: https://www.instagram.com/ukma.debate/
+          maxLength: 300
+          minLength: 0
+        type:
+          type: string
+          default: INSTAGRAM
+          description: "Тип джерела; підтримується лише INSTAGRAM (FR-067), він же\
+            \ за замовчуванням"
+          example: INSTAGRAM
+          maxLength: 20
+          minLength: 0
+      required:
+      - account
+    SourceResponse:
+      type: object
+      description: Джерело подій організації з результатом останнього запуску збору
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        enabled:
+          type: boolean
+          description: Чи опитує воркер це джерело (FR-022)
+        id:
+          type: string
+          format: uuid
+        lastError:
+          type: string
+          description: "Що пішло не так, лише для FAILED"
+          example: Акаунт приватний
+        lastRunAt:
+          type: string
+          format: date-time
+          description: Останній запуск збору (FR-028); null — ще не запускався
+        lastRunStatus:
+          type: string
+          description: Результат останнього запуску; null — ще не запускався
+          enum:
+          - SUCCESS
+          - FAILED
+        organizationId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - INSTAGRAM
+          example: INSTAGRAM
+        updatedAt:
+          type: string
+          format: date-time
+        url:
+          type: string
+          description: Канонічне посилання на профіль
+          example: https://www.instagram.com/ukma.debate/
+        username:
+          type: string
+          description: Instagram username у нижньому регістрі
+          example: ukma.debate
+      required:
+      - createdAt
+      - enabled
+      - id
+      - organizationId
+      - type
+      - updatedAt
+      - url
+      - username
+    SourceUpdateRequest:
+      type: object
+      description: Увімкнення чи вимкнення збору з джерела (FR-022)
+      properties:
+        enabled:
+          type: boolean
+          description: "false — воркер перестає опитувати джерело, зібрані події л\
+            ишаються"
+          example: false
+      required:
+      - enabled
     SubscriptionStatusResponse:
       type: object
       description: Стан підписки поточного користувача на організацію

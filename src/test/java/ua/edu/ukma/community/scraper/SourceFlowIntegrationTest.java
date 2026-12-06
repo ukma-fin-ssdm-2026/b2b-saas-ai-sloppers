@@ -117,7 +117,7 @@ class SourceFlowIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", containsString(sources + "/")))
                 .andExpect(jsonPath("$.type").value("INSTAGRAM"))
-                .andExpect(jsonPath("$.username").value(username))
+                .andExpect(jsonPath("$.handle").value(username))
                 .andExpect(jsonPath("$.url").value("https://www.instagram.com/" + username + "/"))
                 .andExpect(jsonPath("$.enabled").value(true))
                 .andExpect(jsonPath("$.lastRunStatus").value(nullValue())));

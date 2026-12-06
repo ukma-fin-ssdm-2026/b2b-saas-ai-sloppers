@@ -12,9 +12,9 @@ import java.util.regex.Pattern;
  * або посилання на профіль, зокрема з {@code ?igsh=…} (FR-021). Голові досить скопіювати посилання —
  * більше нічого вводити не треба.
  *
- * @param username у нижньому регістрі: Instagram не розрізняє регістр імен
+ * @param handle ім'я акаунта у нижньому регістрі (Instagram не розрізняє регістр), без {@code @}
  */
-public record InstagramAccount(String username) {
+public record InstagramAccount(String handle) {
 
     static final String FIELD = "account";
     private static final String PROFILE_BASE = "https://www.instagram.com/";
@@ -62,7 +62,7 @@ public record InstagramAccount(String username) {
 
     /** Канонічне посилання на профіль: одне на акаунт, тож за ним перевіряється унікальність. */
     public String profileUrl() {
-        return PROFILE_BASE + username + "/";
+        return PROFILE_BASE + handle + "/";
     }
 
     private static boolean looksLikeLink(String value) {

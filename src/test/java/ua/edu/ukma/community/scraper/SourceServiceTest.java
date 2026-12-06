@@ -51,7 +51,7 @@ class SourceServiceTest {
 
         assertThat(source.type()).isEqualTo(SourceType.INSTAGRAM);
         assertThat(source.url()).isEqualTo("https://www.instagram.com/ukma.debate/");
-        assertThat(source.username()).isEqualTo("ukma.debate");
+        assertThat(source.handle()).isEqualTo("ukma.debate");
         assertThat(source.enabled()).isTrue();
         assertThat(source.lastRunAt()).isNull();
         assertThat(source.lastRunStatus()).isNull();
