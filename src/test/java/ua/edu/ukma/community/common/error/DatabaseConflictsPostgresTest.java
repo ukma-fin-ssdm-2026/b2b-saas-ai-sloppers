@@ -2,6 +2,7 @@ package ua.edu.ukma.community.common.error;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * R11 на справжньому PostgreSQL: розбір імені обмеження спирається на текст помилки драйвера, тож перевіряємо
  * його на тих самих винятках, що прийдуть у продакшені, а не на зібраних вручну.
  */
+@Tag("integration")
 @DisplayName("DatabaseConflicts: справжні порушення обмежень PostgreSQL")
 class DatabaseConflictsPostgresTest {
 

@@ -21,9 +21,9 @@
 - Теги організацій (FR-014, FR-016, FR-019): поле `tags` при створенні й редагуванні (до 10, нормалізуються до нижнього регістру, без дублікатів), фільтр каталогу `GET /organizations?tag=`, список тегів з кількістю `GET /organizations/tags`. Словник `tag` і зв'язок `organization_tag`
 - Архівування організацій (FR-015): `POST /organizations/{id}/archive` і `/unarchive` (лише Global Admin). Архівована організація зникає з каталогу, її події — з дайджесту, деталей і експорту в календар; профіль бачать лише Global Admin і її голови; `GET /organizations?archived=true` — список архіву для адміна. Нові події, публікація й підписка → `409 ORGANIZATION_ARCHIVED`; пости скрейпера ігноруються
 - Міграція `V10__add_organization_tags_and_archive.sql`: `organization.archived_at`, таблиці `tag`, `organization_tag`
-- Тести `JdbcOrganizationRepository` на вбудованому PostgreSQL і наскрізний `OrganizationFlowIntegrationTest`
+- Тести `JdbcOrganizationRepository` на справжньому PostgreSQL і наскрізний `OrganizationFlowIntegrationTest`
 - Фільтр дайджесту подій за тегом організації (FR-039, TC-005): `GET /events?tag=`, поєднується з `organizationId` і датами
-- Тести `JdbcEventRepository` і `JdbcSubscriptionRepository` на вбудованому PostgreSQL: межі дайджесту, `null`-фільтри (інцидент #110), унікальність поста скрейпера, каскади, відбір активних підписників
+- Тести `JdbcEventRepository` і `JdbcSubscriptionRepository` на справжньому PostgreSQL: межі дайджесту, `null`-фільтри (інцидент #110), унікальність поста скрейпера, каскади, відбір активних підписників
 
 ### Changed
 
@@ -33,6 +33,8 @@
 - Тайм-аут SQL-запитів 5 с (`spring.jdbc.template.query-timeout`, змінна `DB_QUERY_TIMEOUT`); тайм-аути Hikari перенесено з `deployment.yaml` в `application.properties` (R8)
 - `requestId` з тіла помилки тепер є в заголовку `X-Request-Id` і в кожному рядку логу запиту, зокрема у фонових задачах (R4)
 - SpotBugs: прибрано `VA_FORMAT_STRING_USES_NEWLINE` у `JdbcEventRepository` і `RCN_REDUNDANT_NULLCHECK_OF_NONNULL_VALUE` у `JdbcSubscriptionRepository` (`SELECT EXISTS` замість `COUNT(*)`), `NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE` у `GlobalExceptionHandler`, `UPM_UNCALLED_PRIVATE_METHOD` у `GlobalExceptionHandlerTest`
+- SpotBugs: прибрано решту знахідок. `SE_BAD_FIELD` (`ApiException.details` тепер `transient`), `TRUNCATE` у `TestDatabase` — один сталий запит замість склеєного рядка, null-безпечне ім'я файлу міграції. Обґрунтовані винятки в `spotbugs-exclude.xml`: джитер повторів (`PREDICTABLE_RANDOM`), перевірений `X-Request-Id` (`HTTP_RESPONSE_SPLITTING`), довірений SQL міграцій і спільний `DataSource` у `TestDatabase`
+- Тести з PostgreSQL (`Jdbc*RepositoryTest`, `DatabaseConflictsPostgresTest`, `QueryTimeoutTest`) і `OrganizationFlowIntegrationTest` позначено `@Tag("integration")`: без цього вони потрапляли в швидкий набір, якому Docker не потрібен
 
 ## [1.0.1] - 2026-11-08
 

@@ -2,6 +2,7 @@ package ua.edu.ukma.community.event;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -26,6 +27,7 @@ import static ua.edu.ukma.community.support.TestFixtures.SOURCE_ID;
  * понад 6 діб віддавав 500, хоча CI був зелений (DORA, план покращень, п. 7). Тепер кожен запит, зокрема
  * дайджест з усіма комбінаціями {@code null}-фільтрів, виконується на справжній базі.
  */
+@Tag("integration")
 @DisplayName("JdbcEventRepository на PostgreSQL")
 class JdbcEventRepositoryTest {
 

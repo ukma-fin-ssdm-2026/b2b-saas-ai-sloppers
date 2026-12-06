@@ -18,8 +18,8 @@ final class DatabaseConflicts {
 
     /**
      * PostgreSQL називає обмеження в повідомленні: {@code violates unique constraint "organization_slug_key"}.
-     * Розбір розрахований на англійські повідомлення ({@code lc_messages} у Supabase, CNPG і вбудованому
-     * PostgreSQL для тестів); з іншою мовою сервера відповідь буде загальним {@code CONFLICT} — теж 409.
+     * Розбір розрахований на англійські повідомлення ({@code lc_messages} у Supabase, CNPG і контейнері
+     * {@code postgres:17} для тестів); з іншою мовою сервера відповідь буде загальним {@code CONFLICT} — теж 409.
      */
     private static final Pattern CONSTRAINT = Pattern.compile("constraint \"([^\"]+)\"");
     private static final int MAX_CAUSE_DEPTH = 10;

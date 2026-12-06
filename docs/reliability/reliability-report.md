@@ -166,7 +166,7 @@ if (mail == null || mailHost.isBlank()) {
 | R3, каталог організацій | `OrganizationService.list` і далі робить `findAll()` з фільтрацією в JVM | Виграш малий: `LIKE '%…%'` індекс не використовує, а таблиця не росте — її заповнює адмін руками | Коли організацій стане помітно більше за десятки |
 | R3, залишок у подіях | Сортування й `LIMIT/OFFSET` досі в JVM: одна організація з тисячами майбутніх опублікованих подій завантажиться цілком | Повний push-down вимагає окремого `COUNT(*)` і змінює порядок видачі (колація Postgres проти `String.CASE_INSENSITIVE_ORDER`, беззнакове порівняння uuid проти `UUID.compareTo`) | Коли в дайджесті однієї організації стабільно більше ніж кілька сотень майбутніх подій |
 
-Перевірку SQL з R3 закрито: усі `Jdbc*Repository` тепер мають тести на вбудованому PostgreSQL (`TestDatabase`, без Docker).
+Перевірку SQL з R3 закрито: усі `Jdbc*Repository` тепер мають тести на справжньому PostgreSQL (`TestDatabase`, Testcontainers, `@Tag("integration")`).
 
 Знахідки R6 (анонси губляться без повторних спроб) і R7 (файли-сироти в Supabase Storage) зі [scavenger-hunt.md](scavenger-hunt.md) ще не виправлено.
 

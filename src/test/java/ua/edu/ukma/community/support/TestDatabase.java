@@ -8,10 +8,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -44,25 +42,33 @@ public final class TestDatabase {
         if (dataSource == null) {
             PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(IMAGE);
             postgres.start();
-            dataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+            dataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(),
+                    postgres.getPassword());
             migrate(dataSource);
         }
         return dataSource;
     }
 
+    /**
+     * Список таблиць збирає сам PostgreSQL, тож з Java іде один сталий запит, а не склеєний рядок
+     * (SpotBugs SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE).
+     */
+    private static final String TRUNCATE_ALL = """
+            DO $$
+            DECLARE
+                tables text;
+            BEGIN
+                SELECT string_agg(quote_ident(tablename), ', ') INTO tables
+                FROM pg_tables WHERE schemaname = 'public';
+                IF tables IS NOT NULL THEN
+                    EXECUTE 'TRUNCATE ' || tables || ' CASCADE';
+                END IF;
+            END $$""";
+
     /** Очищає всі таблиці схеми {@code public}; структура й обмеження лишаються. */
     public static void truncateAll() {
         try (Connection c = dataSource().getConnection(); Statement st = c.createStatement()) {
-            List<String> tables = new ArrayList<>();
-            try (ResultSet rs = st.executeQuery(
-                    "SELECT quote_ident(tablename) FROM pg_tables WHERE schemaname = 'public'")) {
-                while (rs.next()) {
-                    tables.add(rs.getString(1));
-                }
-            }
-            if (!tables.isEmpty()) {
-                st.execute("TRUNCATE " + String.join(", ", tables) + " CASCADE");
-            }
+            st.execute(TRUNCATE_ALL);
         } catch (SQLException e) {
             throw new IllegalStateException("Не вдалося очистити тестову базу", e);
         }
@@ -74,7 +80,7 @@ public final class TestDatabase {
              Connection c = ds.getConnection();
              Statement st = c.createStatement()) {
             List<Path> ordered = files
-                    .filter(f -> VERSIONED.matcher(f.getFileName().toString()).matches())
+                    .filter(f -> VERSIONED.matcher(fileName(f)).matches())
                     .sorted(Comparator.comparingInt(TestDatabase::version))
                     .toList();
             for (Path file : ordered) {
@@ -85,8 +91,14 @@ public final class TestDatabase {
         }
     }
 
+    /** {@code getFileName()} повертає null для кореня ФС; тут таке неможливе, але без перевірки — NPE-ризик. */
+    private static String fileName(Path file) {
+        Path name = file.getFileName();
+        return name == null ? "" : name.toString();
+    }
+
     private static int version(Path file) {
-        Matcher m = VERSIONED.matcher(file.getFileName().toString());
+        Matcher m = VERSIONED.matcher(fileName(file));
         if (!m.matches()) {
             throw new IllegalArgumentException(file.toString());
         }
