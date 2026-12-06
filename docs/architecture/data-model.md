@@ -13,7 +13,7 @@
 | `app_user` | реалізовано | V4, V7 (ім'я та прізвище) |
 | `organization_head` | реалізовано | V4 |
 | `role_change` | реалізовано | V4 |
-| `scraper_source` | заплановано (Scraper Worker) | — |
+| `scraper_source` | реалізовано (джерела; сам збір — Scraper Worker) | V11 (заодно FK `event.source_id`) |
 | `tag`, `organization_tag` | реалізовано | V10 |
 | `advert`, `advert_response` | реалізовано | V6 |
 | `ban`, `complaint`, `banned_word`, `filter_rejection` | реалізовано (модерація) | V8 (заодно `REMOVED` в `advert_response.status`) |
@@ -57,7 +57,7 @@
 
 ### Джерела та події
 
-**scraper_source** *(план)* — Instagram-акаунт, підключений головою для скрейпера (FR-021, FR-022). Сутність існує виключно для Scraper Worker: `enabled` дозволяє тимчасово вимкнути збір, а `last_run_at`, `last_run_status`, `last_error` показують голові результат останнього запуску (FR-028, NFR-007). Єдиний тип джерела — `INSTAGRAM` (FR-067); поле `type` залишено як точку розширення. `scraper_source.url` може збігатися з `organization.instagram_handle`, але це різні дані: перше визначає, що парсити, друге — що показувати в профілі. Токени доступу до соцмереж у БД не зберігаються (NFR-010).
+**scraper_source** — Instagram-акаунт, підключений головою для скрейпера (FR-021, FR-022). Сутність існує виключно для Scraper Worker: `enabled` дозволяє тимчасово вимкнути збір, а `last_run_at`, `last_run_status`, `last_error` показують голові результат останнього запуску (FR-028, NFR-007). Єдиний тип джерела — `INSTAGRAM` (FR-067); поле `type` залишено як точку розширення. `scraper_source.url` може збігатися з `organization.instagram_handle`, але це різні дані: перше визначає, що парсити, друге — що показувати в профілі. Токени доступу до соцмереж у БД не зберігаються (NFR-010). Бекенд зводить і `@username`, і посилання з параметрами до канонічного `https://www.instagram.com/<username>/`, тож `UNIQUE (type, url)` не пропускає той самий акаунт двічі — навіть до різних організацій, інакше скрейпер дублював би їм події. `CHECK`: `last_run_at` і `last_run_status` заповнені або порожні разом.
 
 **event** — подія організації, створена скрейпером або головою вручну (FR-037). Заповнений `source_id` означає, що подію створив скрейпер; для ручних подій `source_id = null`. Поки таблиці `scraper_source` немає, `source_id` — просто `uuid` без зовнішнього ключа; FK з `ON DELETE SET NULL` додасть міграція скрейпера. `external_post_id` — ідентифікатор поста в Instagram, `original_url` — посилання на оригінал (FR-027). `image_url` — постер у Supabase Storage. Видалення організації каскадно видаляє її події.
 

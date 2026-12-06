@@ -96,7 +96,7 @@ entity "role_change" as role_change {
 
 ' ===== Джерела та події =====
 
-entity "scraper_source" as scraper_source <<план>> {
+entity "scraper_source" as scraper_source {
   * id : uuid <<PK>>
   --
   * organization_id : uuid <<FK>>
@@ -107,6 +107,7 @@ entity "scraper_source" as scraper_source <<план>> {
   last_run_status : enum(SUCCESS, FAILED)
   last_error : text
   * created_at : timestamptz
+  * updated_at : timestamptz
 }
 
 entity "event" as event {
@@ -222,7 +223,7 @@ organization ||--o{ organization_tag
 tag ||--o{ organization_tag
 organization ||--o{ scraper_source
 organization ||--o{ event
-scraper_source |o..o{ event : "спаршено з (FK — план)"
+scraper_source |o..o{ event : "спаршено з"
 app_user ||--o{ advert : "автор"
 advert ||--o{ advert_response
 app_user ||--o{ advert_response : "відгукується"

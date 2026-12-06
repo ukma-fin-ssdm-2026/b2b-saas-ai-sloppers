@@ -25,7 +25,7 @@
 | C-08 | Calendar Export      | `calendar/`               | ✅ `.ics` (RFC 5545) і посилання Google Calendar |
 | C-09 | PostgreSQL           | `infra/migrations/`       | ✅ міграції V1–V4, JDBC-реалізації репозиторіїв; профіль `inmemory` лишається для тестів |
 | C-01 | React Web Client     | `web-src/`                | 🟡 каталог організацій працює; форми входу й кабінету голови ще немає |
-| C-07 | Scraper Worker       | `scraper/`                | 🟡 контракт `ScrapedEvent` та `EventService.ingest` готові; сам збір пише команда |
+| C-07 | Scraper Worker       | `scraper/`                | 🟡 джерела (FR-021, FR-022, FR-028): підключення Instagram-акаунта, вимкнення, стан останнього запуску; контракт `ScrapedEvent` та `EventService.ingest` готові; сам збір ще ні |
 | C-06 | Bulletin Board       | `board/`                  | ✅ оголошення, відгуки, приватний контакт, автозакриття за місцями й дедлайном (V6) |
 
 ✅ працює · 🟡 частково · ⏳ не розпочато
@@ -55,7 +55,7 @@ src/main/java/ua/edu/ukma/community/
 ├── event/           C-05: Event, EventStatus, EventService, 4 контролери, DTO, ScrapedEvent, репозиторії
 ├── calendar/        C-08: CalendarExportService, CalendarController
 ├── storage/         збереження картинок у Supabase Storage, валідація формату й розміру
-├── scraper/         C-07: контракт для команди (package-info.java)
+├── scraper/         C-07: джерела (ScraperSource, InstagramAccount, SourceService, SourceController); збір — далі
 └── board/           C-06: Advert, Reply, BoardService, 2 контролери, BoardScheduler (автозакриття)
 ```
 
@@ -91,6 +91,10 @@ src/main/java/ua/edu/ukma/community/
 | `POST` | `/api/v1/organizations/{id}/heads` | голова призначає іншого голову | FR-009 |
 | `DELETE` | `/api/v1/organizations/{id}/heads/{userId}` | зняття голови; останнього зняти не можна → `409 LAST_HEAD` | FR-010, FR-011 |
 | `GET` | `/api/v1/organizations/{id}/role-log` | журнал змін ролей | FR-013 |
+| `GET` | `/api/v1/organizations/{id}/sources` | джерела з часом і статусом останнього запуску | FR-028 |
+| `POST` | `/api/v1/organizations/{id}/sources` | підключити Instagram-акаунт (username чи посилання) | FR-021 |
+| `PATCH` | `/api/v1/organizations/{id}/sources/{sourceId}` | увімкнути чи вимкнути збір | FR-022 |
+| `DELETE` | `/api/v1/organizations/{id}/sources/{sourceId}` | видалити джерело; події лишаються | FR-022 |
 | `GET` | `/api/v1/events` | дайджест опублікованих майбутніх подій, фільтри `organizationId`, `tag`, `from`, `to` | FR-038, FR-039 |
 | `GET` | `/api/v1/events/{id}` | деталі; неопублікована подія → `404` | FR-040 |
 | `PATCH` | `/api/v1/events/{id}` | редагування до і після публікації | FR-034 |
@@ -117,7 +121,7 @@ src/main/java/ua/edu/ukma/community/
 | `POST` | `/api/v1/adverts/{id}/replies/{replyId}/withdraw` | відкликати свій відгук до рішення автора | FR-053 |
 | `GET` | `/actuator/health` | перевірка стану для probes у Minikube | ADR-004 |
 
-У таблиці 46 кінцевих точок API плюс `/actuator/health`; кінцевих точок модулів `moderation/`, `rating/` і `subscription/` сюди ще не внесено.
+У таблиці 50 кінцевих точок API плюс `/actuator/health`; кінцевих точок модулів `moderation/`, `rating/` і `subscription/` сюди ще не внесено.
 
 Коди помилок, що з'явилися разом із модулями: `EVENT_NOT_FOUND` (`404`), `INVALID_STATE_TRANSITION` (`409`, наприклад для повторного зняття з публікації), `UNAUTHORIZED` (`401`), `FORBIDDEN` (`403`), `ACCOUNT_NOT_VERIFIED` (`403`), `USER_NOT_FOUND` (`404`), `LAST_HEAD` (`409`); дошка: `ADVERT_NOT_FOUND`, `REPLY_NOT_FOUND` (`404`), `OWN_ADVERT` (`403`), `ALREADY_REPLIED`, `ADVERT_CLOSED` (`409`).
 

@@ -47,7 +47,10 @@ final class DatabaseConflicts {
             "complaint_once_response_idx", new Conflict(ErrorCode.ALREADY_COMPLAINED, ALREADY_COMPLAINED, List.of()),
             "ban_one_active_idx", new Conflict(ErrorCode.ALREADY_BANNED, "Користувач уже заблокований", List.of()),
             "banned_word_word_key", new Conflict(ErrorCode.BANNED_WORD_EXISTS,
-                    "Це слово вже у списку заборонених", List.of()));
+                    "Це слово вже у списку заборонених", List.of()),
+            "scraper_source_url_key", new Conflict(ErrorCode.SOURCE_ALREADY_EXISTS,
+                    "Цей Instagram-акаунт уже підключено як джерело",
+                    List.of(new FieldViolation("account", "Акаунт уже підключено", null))));
 
     private DatabaseConflicts() {
     }

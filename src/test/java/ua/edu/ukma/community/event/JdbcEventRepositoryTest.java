@@ -9,6 +9,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import ua.edu.ukma.community.organization.JdbcOrganizationRepository;
 import ua.edu.ukma.community.organization.Organization;
+import ua.edu.ukma.community.scraper.JdbcSourceRepository;
+import ua.edu.ukma.community.scraper.ScraperSource;
+import ua.edu.ukma.community.scraper.SourceType;
 import ua.edu.ukma.community.support.MutableClock;
 import ua.edu.ukma.community.support.TestDatabase;
 import ua.edu.ukma.community.support.TestFixtures;
@@ -47,6 +50,9 @@ class JdbcEventRepositoryTest {
         events = new JdbcEventRepository(jdbc, clock);
         orgId = organization("debate-club");
         otherOrgId = organization("coding-club");
+        // event.source_id — зовнішній ключ на scraper_source (V11), тож пости скрейпера мають реальне джерело
+        new JdbcSourceRepository(jdbc, clock).save(new ScraperSource(SOURCE_ID, orgId, SourceType.INSTAGRAM,
+                "https://www.instagram.com/debate.club/", true, null, null, null, now(), now()));
     }
 
     private UUID organization(String slug) {

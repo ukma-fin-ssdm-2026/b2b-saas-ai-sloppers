@@ -23,6 +23,8 @@
 - Міграція `V10__add_organization_tags_and_archive.sql`: `organization.archived_at`, таблиці `tag`, `organization_tag`
 - Тести `JdbcOrganizationRepository` на справжньому PostgreSQL і наскрізний `OrganizationFlowIntegrationTest`
 - Фільтр дайджесту подій за тегом організації (FR-039, TC-005): `GET /events?tag=`, поєднується з `organizationId` і датами
+- Джерела подій (FR-021, FR-022, FR-028): голова підключає Instagram-акаунт організації (username, @username чи посилання на профіль), вмикає, вимикає й видаляє його; у кожного джерела видно час, статус і помилку останнього запуску збору. `GET/POST /organizations/{id}/sources`, `PATCH/DELETE /organizations/{id}/sources/{sourceId}`. Коди помилок `SOURCE_NOT_FOUND`, `SOURCE_ALREADY_EXISTS`
+- Міграція `V11__create_scraper_source.sql`: таблиця `scraper_source`, зовнішній ключ `event.source_id` → `scraper_source` (`ON DELETE SET NULL`: видалення джерела лишає події)
 - Тести `JdbcEventRepository` і `JdbcSubscriptionRepository` на справжньому PostgreSQL: межі дайджесту, `null`-фільтри (інцидент #110), унікальність поста скрейпера, каскади, відбір активних підписників
 
 ### Changed
