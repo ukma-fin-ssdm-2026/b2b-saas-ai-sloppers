@@ -28,7 +28,6 @@ final class OrganizationTags {
     static final Comparator<String> ORDER = ukrainianOrder();
 
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
-    private static final Pattern FORMAT = Pattern.compile("[\\p{L}\\p{N}]+(?:[ '-][\\p{L}\\p{N}]+)*");
 
     private OrganizationTags() {
     }
@@ -59,7 +58,7 @@ final class OrganizationTags {
         for (String value : raw) {
             String tag = normalize(value);
             int length = tag.codePointCount(0, tag.length());
-            if (length < MIN_LENGTH || length > MAX_LENGTH || !FORMAT.matcher(tag).matches()) {
+            if (length < MIN_LENGTH || length > MAX_LENGTH || !wellFormed(tag)) {
                 throw ApiException.validation("tags", FORMAT_MESSAGE, value);
             }
             unique.add(tag);
@@ -68,6 +67,24 @@ final class OrganizationTags {
             throw ApiException.validation("tags", TOO_MANY_MESSAGE, unique.size());
         }
         return List.copyOf(unique);
+    }
+
+    /**
+     * Літери й цифри, між словами — рівно один пробіл, дефіс або апостроф; на початку й у кінці роздільника
+     * немає. Прохід по символах, а не регулярний вираз з вкладеними квантифікаторами (SpotBugs REDOS).
+     */
+    private static boolean wellFormed(String tag) {
+        boolean afterSeparator = true; // тег не може починатися з роздільника
+        for (int i = 0; i < tag.length(); ) {
+            int codePoint = tag.codePointAt(i);
+            boolean separator = codePoint == ' ' || codePoint == '\'' || codePoint == '-';
+            if (separator ? afterSeparator : !Character.isLetterOrDigit(codePoint)) {
+                return false;
+            }
+            afterSeparator = separator;
+            i += Character.charCount(codePoint);
+        }
+        return !afterSeparator; // і не може закінчуватися ним
     }
 
     private static Comparator<String> ukrainianOrder() {

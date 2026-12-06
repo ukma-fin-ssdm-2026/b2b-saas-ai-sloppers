@@ -21,6 +21,7 @@ import ua.edu.ukma.community.auth.UserRepository;
 import ua.edu.ukma.community.auth.UserStatus;
 
 import java.time.OffsetDateTime;
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.contains;
@@ -120,7 +121,7 @@ class OrganizationFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tags", contains("дебати", tag)))
                 .andExpect(jsonPath("$.archivedAt").value(nullValue()));
-        mvc.perform(get(ORGANIZATIONS).param("tag", tag.toUpperCase()))
+        mvc.perform(get(ORGANIZATIONS).param("tag", tag.toUpperCase(Locale.ROOT)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pagination.total").value(1))
                 .andExpect(jsonPath("$.data[0].slug").value("club-" + suffix));
