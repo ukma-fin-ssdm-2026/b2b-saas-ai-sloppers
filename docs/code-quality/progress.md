@@ -91,7 +91,7 @@ src/main/java/ua/edu/ukma/community/
 | `POST` | `/api/v1/organizations/{id}/heads` | голова призначає іншого голову | FR-009 |
 | `DELETE` | `/api/v1/organizations/{id}/heads/{userId}` | зняття голови; останнього зняти не можна → `409 LAST_HEAD` | FR-010, FR-011 |
 | `GET` | `/api/v1/organizations/{id}/role-log` | журнал змін ролей | FR-013 |
-| `GET` | `/api/v1/events` | дайджест опублікованих майбутніх подій, фільтри `organizationId`, `from`, `to` | FR-038, FR-039 |
+| `GET` | `/api/v1/events` | дайджест опублікованих майбутніх подій, фільтри `organizationId`, `tag`, `from`, `to` | FR-038, FR-039 |
 | `GET` | `/api/v1/events/{id}` | деталі; неопублікована подія → `404` | FR-040 |
 | `PATCH` | `/api/v1/events/{id}` | редагування до і після публікації | FR-034 |
 | `POST` | `/api/v1/events/{id}/approve` | схвалити або позначити автоопубліковану як переглянуту | FR-032, FR-035 |

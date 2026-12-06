@@ -47,6 +47,8 @@ public enum ErrorCode {
     ADVERT_NOT_CLOSED(HttpStatus.CONFLICT),
     /** дія недоступна для архівованої організації: нова подія, публікація, підписка (FR-015) */
     ORGANIZATION_ARCHIVED(HttpStatus.CONFLICT),
+    /** обмеження БД, яке перевірка в сервісі не встигла помітити: паралельний запит, другий под (R11) */
+    CONFLICT(HttpStatus.CONFLICT),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),
     PAYLOAD_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE),

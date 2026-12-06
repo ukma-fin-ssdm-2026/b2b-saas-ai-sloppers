@@ -78,6 +78,19 @@ class JdbcOrganizationRepositoryTest {
     }
 
     @Test
+    @DisplayName("FR-039: findIdsByTag повертає організації з тегом, зокрема архівовані")
+    void findIdsByTag() {
+        Organization debate = organizations.save(club("debate-club", List.of("дебати", "ігри")));
+        Organization games = organizations.save(club("game-club", List.of("ігри"))
+                .archived(OffsetDateTime.now(clock)));
+        organizations.save(club("chess", List.of()));
+
+        assertThat(organizations.findIdsByTag("ігри")).containsExactlyInAnyOrder(debate.id(), games.id());
+        assertThat(organizations.findIdsByTag("дебати")).containsExactly(debate.id());
+        assertThat(organizations.findIdsByTag("шахи")).isEmpty();
+    }
+
+    @Test
     @DisplayName("повторне збереження замінює набір тегів; видалені зв'язки зникають, словник лишається")
     void saveReplacesTags() {
         Organization saved = organizations.save(club("debate-club", List.of("дебати", "ігри")));

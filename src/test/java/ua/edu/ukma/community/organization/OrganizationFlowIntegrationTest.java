@@ -139,6 +139,23 @@ class OrganizationFlowIntegrationTest {
     }
 
     @Test
+    @DisplayName("TC-005, FR-039: дайджест подій фільтрується за тегом організації")
+    void eventsFilteredByOrganizationTag() throws Exception {
+        String tag = "тег" + suffix;
+        String path = createOrganization("[\"%s\"]".formatted(tag));
+        String eventId = id(sendJson(post(path + "/events"), headToken, """
+                {"title":"Відкрита гра","startsAt":"%s"}""".formatted(OffsetDateTime.now().plusDays(3)))
+                .andExpect(status().isCreated()));
+
+        mvc.perform(get(EVENTS).param("tag", tag.toUpperCase(Locale.ROOT)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pagination.total").value(1))
+                .andExpect(jsonPath("$.data[0].id").value(eventId));
+        mvc.perform(get(EVENTS).param("tag", "інший" + suffix))
+                .andExpect(jsonPath("$.pagination.total").value(0));
+    }
+
+    @Test
     @DisplayName("неприпустимий тег — 400 з полем tags")
     void invalidTagIsRejected() throws Exception {
         sendJson(post(ORGANIZATIONS), adminToken, """

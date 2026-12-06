@@ -16,4 +16,12 @@ public interface UserRepository {
     List<User> findAllById(Collection<UUID> ids);
 
     User save(User user);
+
+    /**
+     * Видаляє акаунт, лише поки він непідтверджений: відкат реєстрації, лист якої не пішов (R9).
+     * Підтверджений чи заблокований акаунт цей метод не зачіпає.
+     *
+     * @return {@code true}, якщо акаунт видалено
+     */
+    boolean deletePending(UUID id);
 }

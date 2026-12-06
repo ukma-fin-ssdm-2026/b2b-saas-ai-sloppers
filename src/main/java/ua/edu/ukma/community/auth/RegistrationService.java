@@ -11,7 +11,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 
 @Service
@@ -41,7 +43,14 @@ public class RegistrationService {
     }
 
     /** FR-001, FR-002; ім'я та прізвище необов'язкові (FR-069), їх можна задати й пізніше. */
-    public synchronized User register(String rawEmail, String password, String firstName, String lastName) {
+    public User register(String rawEmail, String password, String firstName, String lastName) {
+        PendingDelivery pending = savePendingUser(rawEmail, password, firstName, lastName);
+        deliver(pending, codeSender::send);
+        return pending.saved();
+    }
+
+    private synchronized PendingDelivery savePendingUser(String rawEmail, String password, String firstName,
+                                                         String lastName) {
         String email = Emails.normalize(rawEmail);
         if (!Emails.hasDomain(email, properties.allowedDomain())) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "Запит містить невалідні поля",
@@ -57,8 +66,7 @@ public class RegistrationService {
         User user = new User(UUID.randomUUID(), email, passwords.encode(password), UserStatus.PENDING,
                 properties.isAdminEmail(email), verification(code, now), now, now,
                 Names.normalize(firstName), Names.normalize(lastName));
-        codeSender.send(email, code);
-        return users.save(user);
+        return new PendingDelivery(users.save(user), code, null, true);
     }
 
     public synchronized void verify(String rawEmail, String code) {
@@ -75,17 +83,16 @@ public class RegistrationService {
         users.save(user.activated(now));
     }
 
-    public synchronized void resendCode(String rawEmail) {
-        String email = Emails.normalize(rawEmail);
-        User user = users.findByEmail(email).orElse(null);
+    public void resendCode(String rawEmail) {
+        prepareResend(rawEmail).ifPresent(pending -> deliver(pending, codeSender::send));
+    }
+
+    private synchronized Optional<PendingDelivery> prepareResend(String rawEmail) {
+        User user = users.findByEmail(Emails.normalize(rawEmail)).orElse(null);
         if (user == null || user.status() != UserStatus.PENDING) {
-            return;
+            return Optional.empty();
         }
-        OffsetDateTime now = OffsetDateTime.now(clock);
-        requireCooldownPassed(user, now);
-        String code = newCode();
-        codeSender.send(email, code);
-        users.save(user.withVerification(verification(code, now), now));
+        return Optional.of(replaceCode(user));
     }
 
     /**
@@ -93,17 +100,16 @@ public class RegistrationService {
      * нічого не робить, щоб відповідь не розкривала, які пошти зареєстровані. Код займає те саме місце,
      * що й код підтвердження, тож у непідтвердженого акаунта він замінює попередній.
      */
-    public synchronized void requestPasswordReset(String rawEmail) {
-        String email = Emails.normalize(rawEmail);
-        User user = users.findByEmail(email).orElse(null);
+    public void requestPasswordReset(String rawEmail) {
+        preparePasswordReset(rawEmail).ifPresent(pending -> deliver(pending, codeSender::sendPasswordReset));
+    }
+
+    private synchronized Optional<PendingDelivery> preparePasswordReset(String rawEmail) {
+        User user = users.findByEmail(Emails.normalize(rawEmail)).orElse(null);
         if (user == null || user.status() == UserStatus.BLOCKED) {
-            return;
+            return Optional.empty();
         }
-        OffsetDateTime now = OffsetDateTime.now(clock);
-        requireCooldownPassed(user, now);
-        String code = newCode();
-        codeSender.sendPasswordReset(email, code);
-        users.save(user.withVerification(verification(code, now), now));
+        return Optional.of(replaceCode(user));
     }
 
     /** Скидання пароля, крок 2 (FR-065): правильний код із листа замінює пароль. */
@@ -116,6 +122,50 @@ public class RegistrationService {
         OffsetDateTime now = OffsetDateTime.now(clock);
         checkCode(user, code, now);
         users.save(user.withNewPassword(passwords.encode(newPassword), now));
+    }
+
+    /** Новий код замість поточного (з перевіркою паузи між листами); викликається під монітором. */
+    private PendingDelivery replaceCode(User user) {
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        requireCooldownPassed(user, now);
+        String code = newCode();
+        User saved = users.save(user.withVerification(verification(code, now), now));
+        return new PendingDelivery(saved, code, user.verification(), false);
+    }
+
+    /**
+     * Лист з кодом — лише після того, як код збережено, і поза монітором сервісу (R9): якщо запис у БД
+     * не вдався, листа з кодом-привидом не буде, а повільний SMTP не тримає в черзі всі реєстрації.
+     * Якщо ж не пішов лист, збережений код відкочується: новий акаунт видаляється (зареєструватися знову
+     * можна без 409), а при повторному запиті повертається попередній код — він і далі діє, і пауза між
+     * листами не заважає спробувати ще раз.
+     */
+    private void deliver(PendingDelivery pending, BiConsumer<String, String> channel) {
+        try {
+            channel.accept(pending.saved().email(), pending.code());
+        } catch (RuntimeException e) {
+            try {
+                rollBack(pending);
+            } catch (RuntimeException rollbackFailure) {
+                e.addSuppressed(rollbackFailure);
+            }
+            throw e;
+        }
+    }
+
+    /** Відкочує лише якщо в БД досі саме цей код: паралельний запит міг уже видати новий. */
+    private synchronized void rollBack(PendingDelivery pending) {
+        String issuedHash = pending.saved().verification().codeHash();
+        users.findById(pending.saved().id())
+                .filter(current -> current.verification() != null
+                        && current.verification().codeHash().equals(issuedHash))
+                .ifPresent(current -> {
+                    if (pending.newAccount()) {
+                        users.deletePending(current.id());
+                    } else {
+                        users.save(current.withVerification(pending.previous(), OffsetDateTime.now(clock)));
+                    }
+                });
     }
 
     /** Спільна перевірка коду для підтвердження пошти й скидання пароля: строк, спроби, збіг (FR-003). */
@@ -153,5 +203,14 @@ public class RegistrationService {
 
     private static ApiException invalidCode() {
         return new ApiException(ErrorCode.INVALID_VERIFICATION_CODE, "Неправильний код");
+    }
+
+    /**
+     * Код уже в БД, лист ще не надіслано: усе, що потрібно для відкату (R9).
+     *
+     * @param previous   код, який був до цього; {@code null} для нового акаунта
+     * @param newAccount акаунт створено щойно — відкат його видаляє
+     */
+    private record PendingDelivery(User saved, String code, VerificationCode previous, boolean newAccount) {
     }
 }

@@ -14,10 +14,13 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static ua.edu.ukma.community.auth.AuthTestSupport.ADMIN_EMAIL;
 import static ua.edu.ukma.community.auth.AuthTestSupport.FAST_BCRYPT;
 import static ua.edu.ukma.community.auth.AuthTestSupport.PROPERTIES;
@@ -329,5 +332,111 @@ class RegistrationServiceTest {
         assertThat(named.fullName()).isEqualTo("Теодора Гречко");
         assertThat(anonymous.firstName()).isNull();
         assertThat(anonymous.fullName()).isNull();
+    }
+
+    /** Сховище, запис у яке можна «зламати» посеред тесту: збій БД після того, як код згенеровано. */
+    static class FlakyUsers extends InMemoryUserRepository {
+        boolean failSaves;
+
+        @Override
+        public User save(User user) {
+            if (failSaves) {
+                throw new IllegalStateException("db down");
+            }
+            return super.save(user);
+        }
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await(5, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    @Test
+    @DisplayName("R9: лист іде, коли його код уже збережено — для реєстрації, повторного коду й скидання")
+    void mailIsSentOnlyAfterCodeIsStored() {
+        List<Boolean> storedWhenSent = new ArrayList<>();
+        CodeSender checking = (email, code) -> {
+            User stored = users.findByEmail(email).orElse(null);
+            storedWhenSent.add(stored != null && FAST_BCRYPT.matches(code, stored.verification().codeHash()));
+            sentCodes.add(code);
+        };
+        service = new RegistrationService(users, FAST_BCRYPT, checking, PROPERTIES, clock);
+
+        service.register(EMAIL, "password123");
+        clock.advance(Duration.ofSeconds(61));
+        service.resendCode(EMAIL);
+        clock.advance(Duration.ofSeconds(61));
+        service.requestPasswordReset(EMAIL);
+
+        assertThat(storedWhenSent).containsExactly(true, true, true);
+    }
+
+    @Test
+    @DisplayName("R9: запис у БД не вдався → листа немає (ні при реєстрації, ні при повторному коді, ні при скиданні)")
+    void storageFailureSendsNoMail() {
+        FlakyUsers flaky = new FlakyUsers();
+        service = new RegistrationService(flaky, FAST_BCRYPT, (email, code) -> sentCodes.add(code), PROPERTIES,
+                clock);
+        service.register(EMAIL, "password123");
+        String validCode = lastCode();
+        clock.advance(Duration.ofSeconds(61));
+        flaky.failSaves = true;
+
+        assertThatThrownBy(() -> service.register("other@ukma.edu.ua", "password123"))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.resendCode(EMAIL)).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> service.requestPasswordReset(EMAIL)).isInstanceOf(IllegalStateException.class);
+
+        assertThat(sentCodes).containsExactly(validCode);
+        flaky.failSaves = false;
+        service.verify(EMAIL, validCode);
+        assertThat(flaky.findByEmail(EMAIL).orElseThrow().isActive()).isTrue();
+    }
+
+    @Test
+    @DisplayName("R9: скидання пароля — лист не пішов → код скасовано, повторити можна одразу")
+    void passwordResetMailFailureCanBeRetriedAtOnce() {
+        service.register(EMAIL, "password123");
+        service.verify(EMAIL, lastCode());
+        RegistrationService failing = new RegistrationService(users, FAST_BCRYPT, (email, code) -> {
+            throw new ApiException(ErrorCode.MAIL_UNAVAILABLE, "smtp down");
+        }, PROPERTIES, clock);
+
+        assertThatThrownBy(() -> failing.requestPasswordReset(EMAIL))
+                .satisfies(e -> assertThat(codeOf(e)).isEqualTo(ErrorCode.MAIL_UNAVAILABLE));
+        assertThat(users.findByEmail(EMAIL).orElseThrow().verification()).isNull();
+
+        assertThatNoException().isThrownBy(() -> service.requestPasswordReset(EMAIL));
+        assertThat(sentCodes).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("R9: повільний лист не тримає монітор — підтвердження іншої пошти проходить, поки він іде")
+    void slowMailDoesNotBlockOtherUsers() throws InterruptedException {
+        service.register("other@ukma.edu.ua", "password123");
+        String otherCode = lastCode();
+        CountDownLatch sending = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        RegistrationService slow = new RegistrationService(users, FAST_BCRYPT, (email, code) -> {
+            sending.countDown();
+            await(release);
+        }, PROPERTIES, clock);
+        Thread registration = new Thread(() -> slow.register(EMAIL, "password123"));
+        registration.start();
+        try {
+            assertThat(sending.await(5, TimeUnit.SECONDS)).isTrue();
+            // той самий екземпляр сервісу: якби лист ішов під монітором, verify чекав би на нього
+            assertTimeoutPreemptively(Duration.ofSeconds(2), () -> slow.verify("other@ukma.edu.ua", otherCode));
+        } finally {
+            release.countDown();
+            registration.join(TimeUnit.SECONDS.toMillis(5));
+        }
+
+        assertThat(users.findByEmail("other@ukma.edu.ua").orElseThrow().isActive()).isTrue();
+        assertThat(users.findByEmail(EMAIL)).isPresent();
     }
 }

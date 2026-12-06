@@ -11,6 +11,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import ua.edu.ukma.community.common.error.ApiException;
 import ua.edu.ukma.community.common.error.ErrorCode;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -91,6 +92,24 @@ class ImageServiceTest {
                 .extracting(e -> ((ApiException) e).code()).isEqualTo(ErrorCode.VALIDATION_ERROR);
         assertThatThrownBy(() -> service.store("f", "logo", tooLarge))
                 .extracting(e -> ((ApiException) e).code()).isEqualTo(ErrorCode.PAYLOAD_TOO_LARGE);
+        verifyNoInteractions(storage);
+    }
+
+    @Test
+    @DisplayName("R11: обірване завантаження (IOException при читанні) → 400 MALFORMED_REQUEST, а не 500")
+    void interruptedUploadIsClientError() {
+        MockMultipartFile broken = new MockMultipartFile("file", "x.png", "image/png", PNG) {
+            @Override
+            public byte[] getBytes() throws IOException {
+                throw new IOException("connection reset by peer");
+            }
+        };
+
+        assertThatThrownBy(() -> service.store("f", "logo", broken))
+                .isInstanceOfSatisfying(ApiException.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.MALFORMED_REQUEST);
+                    assertThat(e.details()).singleElement().satisfies(v -> assertThat(v.field()).isEqualTo("file"));
+                });
         verifyNoInteractions(storage);
     }
 

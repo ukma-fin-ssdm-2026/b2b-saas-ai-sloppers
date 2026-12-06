@@ -19,15 +19,15 @@ public class JdbcSubscriptionRepository implements SubscriptionRepository {
 
     @Override
     public boolean exists(UUID organizationId, UUID userId) {
-        Integer count = jdbc.sql("""
-                        SELECT COUNT(*) FROM organization_subscription
-                        WHERE organization_id = :organizationId AND user_id = :userId
-                        """)
+        return jdbc.sql("""
+                        SELECT EXISTS (
+                            SELECT 1 FROM organization_subscription
+                            WHERE organization_id = :organizationId AND user_id = :userId
+                        )""")
                 .param("organizationId", organizationId)
                 .param("userId", userId)
-                .query(Integer.class)
+                .query(Boolean.class)
                 .single();
-        return count != null && count > 0;
     }
 
     @Override

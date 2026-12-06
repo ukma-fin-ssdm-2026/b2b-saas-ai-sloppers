@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.core.MethodParameter;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
@@ -25,12 +26,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import ua.edu.ukma.community.common.LogSafe;
+import ua.edu.ukma.community.common.RequestIdFilter;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 
@@ -40,8 +42,6 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private static final String DOCS_BASE_URL = "https://ukma-fin-ssdm-2026.github.io/b2b-saas-ai-sloppers/api/errors";
-
-    private static final int REQUEST_ID_HEX_LENGTH = 16;
 
     /**
      * Поля, значення яких не можна повертати у відповіді: паролі (зокрема новий) і код підтвердження (R10),
@@ -81,7 +81,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        String expected = ex.getRequiredType() == null ? "інший тип" : ex.getRequiredType().getSimpleName();
+        Class<?> requiredType = ex.getRequiredType();
+        String expected = requiredType == null ? "інший тип" : requiredType.getSimpleName();
         return build(ErrorCode.INVALID_PARAMETER, "Невалідний параметр запиту",
                 List.of(new FieldViolation(ex.getName(), "Очікується значення типу " + expected, ex.getValue())));
     }
@@ -138,8 +139,22 @@ public class GlobalExceptionHandler {
         return build(ErrorCode.MALFORMED_REQUEST, "Запит має бути multipart/form-data з файлом у полі file", List.of());
     }
 
+    /**
+     * Порушене обмеження БД (R11): конфлікт, який сервіс не встиг перевірити, — 409, а не 500. У лог іде лише
+     * ім'я обмеження: повідомлення PostgreSQL містить значення рядка (пошту, slug), їм не місце в логах.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<ErrorResponse> handleIntegrityViolation(DataIntegrityViolationException ex) {
+        String constraint = DatabaseConflicts.constraintName(ex).orElse(null);
+        log.warn("Database constraint violated: {} ({})", constraint == null ? "unnamed" : LogSafe.of(constraint),
+                ex.getClass().getSimpleName());
+        DatabaseConflicts.Conflict conflict = DatabaseConflicts.of(constraint);
+        return build(conflict.code(), conflict.message(), conflict.details());
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ErrorResponse> handleUnexpected(Exception ex) {
+        // requestId потрапляє в рядок логу з MDC (logging.pattern.level), той самий, що в тілі відповіді (R4)
         log.error("Unhandled exception", ex);
         return build(ErrorCode.INTERNAL_ERROR, "Внутрішня помилка сервера. Повідомте request_id підтримці", List.of());
     }
@@ -153,12 +168,11 @@ public class GlobalExceptionHandler {
      * які спрацьовують ще до контролерів.
      */
     public static ErrorResponse body(ErrorCode code, String message, List<FieldViolation> details) {
-        // Якщо в команді є фільтр кореляційного ідентифікатора, він кладе requestId у MDC
-        String requestId = MDC.get("requestId");
+        // RequestIdFilter кладе id у MDC (R4), тож він той самий, що в лозі й заголовку X-Request-Id;
+        // поза HTTP-запитом (напр., у модульному тесті) генеруємо новий у тому самому форматі
+        String requestId = MDC.get(RequestIdFilter.MDC_KEY);
         if (requestId == null) {
-            requestId = "req_" + UUID.randomUUID().toString()
-                    .replace("-", "")
-                    .substring(0, REQUEST_ID_HEX_LENGTH);
+            requestId = RequestIdFilter.generate();
         }
         ApiError error = new ApiError(code, message, details, requestId, DOCS_BASE_URL + "#" + code.anchor());
         return new ErrorResponse(error);

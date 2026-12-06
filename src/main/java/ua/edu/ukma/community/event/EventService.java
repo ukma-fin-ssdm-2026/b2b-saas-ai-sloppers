@@ -42,6 +42,17 @@ public class EventService {
 
     public OffsetPage<Event> digest(UUID organizationId, OffsetDateTime from, OffsetDateTime to,
                                     int limit, int offset) {
+        return digest(organizationId, null, from, to, limit, offset);
+    }
+
+    /**
+     * Дайджест (FR-038) з фільтрами за організацією, тегом організації й діапазоном дат (FR-039);
+     * фільтри поєднуються.
+     *
+     * @param tag лише події організацій з цим тегом; порожній або {@code null} — без фільтра
+     */
+    public OffsetPage<Event> digest(UUID organizationId, String tag, OffsetDateTime from, OffsetDateTime to,
+                                    int limit, int offset) {
         if (from != null && to != null && !from.isBefore(to)) {
             throw ApiException.invalidParameter("to", "Кінець діапазону має бути пізніше за початок", to.toString());
         }
@@ -49,8 +60,10 @@ public class EventService {
         OffsetDateTime lowerBound = from != null && from.isAfter(now) ? from : now;
         // події архівованих організацій у каталог не потрапляють (FR-015, TC-006)
         Set<UUID> archived = organizations.archivedIds();
+        Set<UUID> tagged = tag == null || tag.isBlank() ? null : organizations.idsWithTag(tag);
         List<Event> upcoming = events.findPublishedBetween(organizationId, lowerBound, to).stream()
                 .filter(e -> !archived.contains(e.organizationId()))
+                .filter(e -> tagged == null || tagged.contains(e.organizationId()))
                 .sorted(BY_START)
                 .toList();
         return OffsetPage.of(upcoming, limit, offset);

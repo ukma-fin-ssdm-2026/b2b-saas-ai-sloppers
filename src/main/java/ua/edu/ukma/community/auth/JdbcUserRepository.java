@@ -112,6 +112,13 @@ public class JdbcUserRepository implements UserRepository {
         return u;
     }
 
+    @Override
+    public boolean deletePending(UUID id) {
+        return jdbc.sql("DELETE FROM app_user WHERE id = ? AND status = 'PENDING'")
+                .param(id)
+                .update() > 0;
+    }
+
     private static OffsetDateTime inZone(OffsetDateTime value, ZoneId zone) {
         return value == null ? null : value.atZoneSameInstant(zone).toOffsetDateTime();
     }

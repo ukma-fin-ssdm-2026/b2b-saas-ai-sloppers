@@ -66,13 +66,13 @@ public class JdbcEventRepository implements EventRepository {
      */
     @Override
     public List<Event> findPublishedBetween(UUID organizationId, OffsetDateTime from, OffsetDateTime to) {
-        return jdbc.sql("""
-                        SELECT %s FROM event
+        // пробіл після «event» — у звичайному рядку, а не відступом текстового блоку: саме так його втратили
+        // в #110. Не String.formatted: SpotBugs вимагає %n у рядку формату (VA_FORMAT_STRING_USES_NEWLINE)
+        return jdbc.sql("SELECT " + COLUMNS + " FROM event " + """
                         WHERE status = 'PUBLISHED'
                           AND starts_at >= :from
                           AND (CAST(:to AS timestamptz) IS NULL OR starts_at < :to)
-                          AND (CAST(:organizationId AS uuid) IS NULL OR organization_id = :organizationId)
-                        """.formatted(COLUMNS))
+                          AND (CAST(:organizationId AS uuid) IS NULL OR organization_id = :organizationId)""")
                 .param("from", from)
                 .param("to", to)
                 .param("organizationId", organizationId)

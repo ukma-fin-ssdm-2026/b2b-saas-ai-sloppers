@@ -65,6 +65,14 @@ public class InMemoryOrganizationRepository implements OrganizationRepository {
     }
 
     @Override
+    public Set<UUID> findIdsByTag(String tag) {
+        return store.values().stream()
+                .filter(o -> o.tags().contains(tag))
+                .map(Organization::id)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    @Override
     public boolean existsBySlug(String slug, UUID excludedId) {
         return store.values().stream()
                 .anyMatch(o -> o.slug().equals(slug) && !o.id().equals(excludedId));

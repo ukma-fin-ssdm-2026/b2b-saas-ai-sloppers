@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 import ua.edu.ukma.community.auth.CurrentUser;
@@ -42,13 +43,18 @@ public class EventController {
     @Operation(operationId = "listEvents", summary = "Дайджест подій",
             description = "Публічна (доступна гостям). Лише опубліковані майбутні події, відсортовані за часом "
                     + "початку (FR-038), без подій архівованих організацій (FR-015). "
-                    + "Фільтри за організацією й діапазоном дат (FR-039). "
+                    + "Фільтри за організацією, тегом організації й діапазоном дат поєднуються (FR-039). "
                     + "Знак «+» у зсуві часового поясу в query потрібно кодувати як %2B або використовувати «Z».")
     @ApiResponse(responseCode = "200", description = "Сторінка подій")
     @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
     public OffsetPage<EventResponse> listEvents(
             @Parameter(description = "Лише події цієї організації", example = "3f6c1f0e-8a2b-4c1d-9e7a-1b2c3d4e5f60")
             @RequestParam(name = "organizationId", required = false) UUID organizationId,
+
+            @Parameter(description = "Лише події організацій з цим тегом (FR-019), без урахування регістру; "
+                    + "варіанти — GET /organizations/tags", example = "дебати")
+            @RequestParam(name = "tag", required = false)
+            @Size(max = 30, message = "Тег: не довше 30 символів") String tag,
 
             @Parameter(description = "Початок не раніше (ISO 8601)", example = "2026-10-20T00:00:00Z")
             @RequestParam(name = "from", required = false)
@@ -68,7 +74,7 @@ public class EventController {
                     schema = @Schema(defaultValue = "0", minimum = "0"))
             @RequestParam(name = "offset", defaultValue = "0")
             @Min(value = 0, message = "offset має бути ≥ 0") int offset) {
-        return events.digest(organizationId, from, to, limit, offset).map(EventResponse::from);
+        return events.digest(organizationId, tag, from, to, limit, offset).map(EventResponse::from);
     }
 
     @GetMapping("/{eventId}")

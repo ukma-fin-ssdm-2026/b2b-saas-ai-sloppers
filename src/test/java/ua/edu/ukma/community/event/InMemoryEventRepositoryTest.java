@@ -104,6 +104,28 @@ class InMemoryEventRepositoryTest {
     }
 
     @Test
+    @DisplayName("TC-005, FR-039: фільтр за тегом організації нечутливий до регістру й поєднується з організацією")
+    void filtersByOrganizationTag() {
+        assertThat(service.digest(null, "  Хакатони ", null, null, 20, 0).data())
+                .extracting(Event::id)
+                .containsExactly(InMemoryEventRepository.HACKATHON_ID);
+        assertThat(service.digest(null, "дебати", null, null, 20, 0).data())
+                .extracting(Event::id)
+                .containsExactly(InMemoryEventRepository.DEBATE_TOURNAMENT_ID);
+        assertThat(service.digest(InMemoryOrganizationRepository.DEBATE_CLUB_ID, "хакатони", null, null, 20, 0)
+                .data()).isEmpty();
+        assertThat(service.digest(null, "шахи", null, null, 20, 0).pagination().total()).isZero();
+    }
+
+    @Test
+    @DisplayName("порожній тег — без фільтра")
+    void blankTagMeansNoFilter() {
+        assertThat(service.digest(null, "  ", null, null, 20, 0).data())
+                .extracting(Event::id)
+                .containsExactly(InMemoryEventRepository.DEBATE_TOURNAMENT_ID, InMemoryEventRepository.HACKATHON_ID);
+    }
+
+    @Test
     @DisplayName("пагінація: зсув за межами набору дає порожню сторінку з точним total")
     void paginationBeyondResultSet() {
         List<Event> saved = List.of(
