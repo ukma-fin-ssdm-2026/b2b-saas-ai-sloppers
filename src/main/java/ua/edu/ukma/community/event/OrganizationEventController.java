@@ -77,7 +77,8 @@ public class OrganizationEventController {
     @PostMapping
     @SecurityRequirement(name = OpenApiConfig.BEARER)
     @Operation(operationId = "createEvent", summary = "Створити подію вручну",
-            description = "Голова організації (FR-037). Подія публікується одразу.")
+            description = "Голова організації (FR-037). Подія публікується одразу. В архівованій організації "
+                    + "нових подій не створити (409 ORGANIZATION_ARCHIVED).")
     @ApiResponse(responseCode = "201", description = "Подію створено",
             headers = @Header(name = "Location", description = "URL нової події",
                     schema = @Schema(type = "string", format = "uri")))
@@ -85,6 +86,7 @@ public class OrganizationEventController {
     @ApiResponse(responseCode = "401", ref = OpenApiConfig.UNAUTHORIZED)
     @ApiResponse(responseCode = "403", ref = OpenApiConfig.FORBIDDEN)
     @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
+    @ApiResponse(responseCode = "409", ref = OpenApiConfig.CONFLICT)
     public ResponseEntity<EventResponse> createEvent(
             @Parameter(description = "Ідентифікатор організації (UUID)", example = ORG_ID_EXAMPLE)
             @PathVariable("organizationId") UUID organizationId,

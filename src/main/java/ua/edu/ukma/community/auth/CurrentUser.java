@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import ua.edu.ukma.community.common.error.ApiException;
 import ua.edu.ukma.community.common.error.ErrorCode;
 
+import java.util.Optional;
 import java.util.UUID;
 
 
@@ -17,6 +18,18 @@ public class CurrentUser {
 
     public CurrentUser(UserRepository users) {
         this.users = users;
+    }
+
+    /**
+     * Користувач на публічному маршруті: порожньо для гостя. Якщо токен передано, діють ті самі перевірки,
+     * що й у {@link #require()}: заблокований чи непідтверджений акаунт отримує 403, а не права гостя.
+     */
+    public Optional<User> optional() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof Jwt)) {
+            return Optional.empty();
+        }
+        return Optional.of(require());
     }
 
     public User require() {

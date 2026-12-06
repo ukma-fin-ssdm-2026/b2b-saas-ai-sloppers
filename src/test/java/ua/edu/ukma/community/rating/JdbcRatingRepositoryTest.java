@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import ua.edu.ukma.community.auth.JdbcUserRepository;
 import ua.edu.ukma.community.auth.User;
 import ua.edu.ukma.community.auth.UserStatus;
@@ -48,7 +49,8 @@ class JdbcRatingRepositoryTest {
         clock = MutableClock.startingAtFixtureNow();
         JdbcUserRepository users = new JdbcUserRepository(jdbc, clock);
         JdbcAdvertRepository adverts = new JdbcAdvertRepository(jdbc, clock);
-        JdbcOrganizationRepository organizations = new JdbcOrganizationRepository(jdbc, clock);
+        JdbcOrganizationRepository organizations = new JdbcOrganizationRepository(jdbc,
+                new DataSourceTransactionManager(TestDatabase.dataSource()), clock);
         ratings = new JdbcRatingRepository(jdbc, clock);
         author = users.save(user("author"));
         alice = users.save(user("alice"));

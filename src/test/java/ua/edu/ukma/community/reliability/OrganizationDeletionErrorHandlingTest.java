@@ -90,7 +90,7 @@ class OrganizationDeletionErrorHandlingTest {
     private Organization newOrganization() {
         String slug = "reliability-" + UUID.randomUUID().toString().substring(0, SLUG_SUFFIX);
         return organizations.create(new OrganizationCreateRequest("Тестовий клуб " + slug, slug, null, null,
-                null, null));
+                null, null, null));
     }
 
     private void assertGone(Organization org) {

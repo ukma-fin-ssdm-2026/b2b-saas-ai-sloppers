@@ -60,18 +60,18 @@ entity "organization" as organization {
   contact_email : varchar
   logo_url : varchar
   * auto_publish : boolean
-  archived_at : timestamptz (план)
+  archived_at : timestamptz
   * created_at : timestamptz
   * updated_at : timestamptz
 }
 
-entity "tag" as tag <<план>> {
+entity "tag" as tag {
   * id : uuid <<PK>>
   --
   * name : varchar <<UNIQUE>>
 }
 
-entity "organization_tag" as organization_tag <<план>> {
+entity "organization_tag" as organization_tag {
   * organization_id : uuid <<PK, FK>>
   * tag_id : uuid <<PK, FK>>
 }

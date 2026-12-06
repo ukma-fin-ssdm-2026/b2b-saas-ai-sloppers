@@ -45,6 +45,8 @@ public enum ErrorCode {
     ALREADY_RATED(HttpStatus.CONFLICT),
     /** оцінити автора можна лише після закриття оголошення (FR-061) */
     ADVERT_NOT_CLOSED(HttpStatus.CONFLICT),
+    /** дія недоступна для архівованої організації: нова подія, публікація, підписка (FR-015) */
+    ORGANIZATION_ARCHIVED(HttpStatus.CONFLICT),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),
     PAYLOAD_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE),

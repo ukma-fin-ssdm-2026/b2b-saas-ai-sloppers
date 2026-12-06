@@ -8,6 +8,7 @@ import ua.edu.ukma.community.organization.Organization;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 
@@ -29,8 +30,19 @@ public final class TestFixtures {
 
     public static Organization organization(UUID id, String name, String slug, boolean autoPublish) {
         OffsetDateTime created = NOW.minusDays(30);
-        return new Organization(id, name, slug, "Опис " + name, slug.replace('-', '.'),
-                slug + "@ukma.edu.ua", null, autoPublish, created, created);
+        return new Organization(id, name, slug, "Опис " + name, List.of(), slug.replace('-', '.'),
+                slug + "@ukma.edu.ua", null, autoPublish, null, created, created);
+    }
+
+    public static Organization organization(UUID id, String name, String slug, List<String> tags) {
+        OffsetDateTime created = NOW.minusDays(30);
+        return new Organization(id, name, slug, "Опис " + name, tags, slug.replace('-', '.'),
+                slug + "@ukma.edu.ua", null, false, null, created, created);
+    }
+
+    /** Та сама організація, архівована добу тому (FR-015). */
+    public static Organization archived(Organization organization) {
+        return organization.archived(NOW.minusDays(1));
     }
 
     public static Event event(UUID organizationId, EventStatus status, boolean verified, OffsetDateTime startsAt) {

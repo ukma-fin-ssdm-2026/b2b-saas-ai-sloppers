@@ -19,6 +19,7 @@ import ua.edu.ukma.community.organization.OrganizationService;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -33,6 +34,7 @@ import static ua.edu.ukma.community.support.TestFixtures.NOW;
 import static ua.edu.ukma.community.support.TestFixtures.ORG_ID;
 import static ua.edu.ukma.community.support.TestFixtures.OTHER_ORG_ID;
 import static ua.edu.ukma.community.support.TestFixtures.SOURCE_ID;
+import static ua.edu.ukma.community.support.TestFixtures.archived;
 import static ua.edu.ukma.community.support.TestFixtures.event;
 import static ua.edu.ukma.community.support.TestFixtures.organization;
 import static ua.edu.ukma.community.support.TestFixtures.publishedEvent;
@@ -116,6 +118,32 @@ class EventServiceTest {
                     });
             verifyNoInteractions(repository);
         }
+
+        @Test
+        @DisplayName("TC-006, FR-015: події архівованої організації не потрапляють у дайджест")
+        void hidesEventsOfArchivedOrganizations() {
+            Event visible = publishedEvent(NOW.plusDays(1));
+            Event archivedOrgEvent = event(OTHER_ORG_ID, EventStatus.PUBLISHED, true, NOW.plusDays(2));
+            when(organizations.archivedIds()).thenReturn(Set.of(OTHER_ORG_ID));
+            when(repository.findPublishedBetween(null, NOW, null)).thenReturn(List.of(archivedOrgEvent, visible));
+
+            OffsetPage<Event> page = service.digest(null, null, null, 20, 0);
+
+            assertThat(page.data()).containsExactly(visible);
+            assertThat(page.pagination().total()).isEqualTo(1);
+        }
+    }
+
+    @Test
+    @DisplayName("getPublished: опублікована подія архівованої організації для гостей не існує (404)")
+    void getPublishedHidesArchivedOrganizationEvent() {
+        Event published = publishedEvent(NOW.plusDays(1));
+        when(repository.findById(published.id())).thenReturn(Optional.of(published));
+        when(organizations.isArchived(ORG_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.getPublished(published.id()))
+                .isInstanceOfSatisfying(ApiException.class,
+                        ex -> assertThat(ex.code()).isEqualTo(ErrorCode.EVENT_NOT_FOUND));
     }
 
     @Test
@@ -136,7 +164,7 @@ class EventServiceTest {
         @Test
         @DisplayName("ручна подія публікується одразу, перевірена, без джерела скрейпера")
         void manualEventIsPublishedAndVerified() {
-            when(organizations.get(ORG_ID)).thenReturn(organization(ORG_ID, "Дебатний клуб", "debate-club"));
+            when(organizations.requireActive(ORG_ID)).thenReturn(organization(ORG_ID, "Дебатний клуб", "debate-club"));
             when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             Event created = service.create(ORG_ID, new EventCreateRequest("  Турнір  ", null,
@@ -155,13 +183,27 @@ class EventServiceTest {
         @DisplayName("неіснуюча організація → помилка сервісу організацій, нічого не зберігається")
         void unknownOrganizationIsPropagated() {
             UUID missing = UUID.randomUUID();
-            when(organizations.get(missing)).thenThrow(notFound(ErrorCode.ORGANIZATION_NOT_FOUND));
+            when(organizations.requireActive(missing)).thenThrow(notFound(ErrorCode.ORGANIZATION_NOT_FOUND));
 
             assertThatThrownBy(() -> service.create(missing,
                     new EventCreateRequest("Турнір", null, NOW.plusDays(3), null, null)))
                     .isInstanceOfSatisfying(ApiException.class,
                             ex -> assertThat(ex.code()).isEqualTo(ErrorCode.ORGANIZATION_NOT_FOUND));
             verify(repository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("FR-015: в архівованій організації → ORGANIZATION_ARCHIVED, нічого не зберігається")
+        void archivedOrganizationIsRejected() {
+            when(organizations.requireActive(ORG_ID))
+                    .thenThrow(new ApiException(ErrorCode.ORGANIZATION_ARCHIVED, "в архіві"));
+
+            assertThatThrownBy(() -> service.create(ORG_ID,
+                    new EventCreateRequest("Турнір", null, NOW.plusDays(3), null, null)))
+                    .isInstanceOfSatisfying(ApiException.class,
+                            ex -> assertThat(ex.code()).isEqualTo(ErrorCode.ORGANIZATION_ARCHIVED));
+            verify(repository, never()).save(any());
+            verifyNoInteractions(publisher);
         }
     }
 
@@ -205,6 +247,18 @@ class EventServiceTest {
             verifyNoInteractions(organizations);
             verify(repository, never()).save(any());
         }
+
+        @Test
+        @DisplayName("FR-015: пост архівованої організації ігнорується, як і дублікат")
+        void archivedOrganizationIsSkipped() {
+            when(repository.findBySourcePost(SOURCE_ID, "post-42")).thenReturn(Optional.empty());
+            when(organizations.get(ORG_ID))
+                    .thenReturn(archived(organization(ORG_ID, "Дебатний клуб", "debate-club", true)));
+
+            assertThat(service.ingest(scraped)).isEmpty();
+            verify(repository, never()).save(any());
+            verifyNoInteractions(publisher);
+        }
     }
 
     @Nested
@@ -224,6 +278,21 @@ class EventServiceTest {
             assertThat(approved.verified()).isTrue();
             assertThat(approved.updatedAt()).isEqualTo(NOW);
             verify(publisher).publishEvent(new EventPublished(approved));
+        }
+
+        @Test
+        @DisplayName("FR-015: approve в архівованій організації → ORGANIZATION_ARCHIVED, без анонсу")
+        void approveInArchivedOrganizationIsConflict() {
+            Event pending = event(ORG_ID, EventStatus.PENDING, false, NOW.plusDays(1));
+            when(repository.findById(pending.id())).thenReturn(Optional.of(pending));
+            when(organizations.requireActive(ORG_ID))
+                    .thenThrow(new ApiException(ErrorCode.ORGANIZATION_ARCHIVED, "в архіві"));
+
+            assertThatThrownBy(() -> service.approve(pending.id()))
+                    .isInstanceOfSatisfying(ApiException.class,
+                            ex -> assertThat(ex.code()).isEqualTo(ErrorCode.ORGANIZATION_ARCHIVED));
+            verify(repository, never()).save(any());
+            verifyNoInteractions(publisher);
         }
 
         @Test

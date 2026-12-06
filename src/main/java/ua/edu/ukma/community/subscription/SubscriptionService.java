@@ -35,8 +35,9 @@ public class SubscriptionService {
         return subscriptions.exists(organizationId, userId);
     }
 
+    /** На архівовану організацію не підписатися: її події не публікуються (FR-015); відписатися можна завжди. */
     public void subscribe(UUID organizationId, UUID userId) {
-        organizations.get(organizationId);
+        organizations.requireActive(organizationId);
         subscriptions.subscribe(organizationId, userId);
     }
 

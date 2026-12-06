@@ -41,7 +41,8 @@ public class EventController {
     @GetMapping
     @Operation(operationId = "listEvents", summary = "Дайджест подій",
             description = "Публічна (доступна гостям). Лише опубліковані майбутні події, відсортовані за часом "
-                    + "початку (FR-038). Фільтри за організацією й діапазоном дат (FR-039). "
+                    + "початку (FR-038), без подій архівованих організацій (FR-015). "
+                    + "Фільтри за організацією й діапазоном дат (FR-039). "
                     + "Знак «+» у зсуві часового поясу в query потрібно кодувати як %2B або використовувати «Z».")
     @ApiResponse(responseCode = "200", description = "Сторінка подій")
     @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
@@ -72,7 +73,8 @@ public class EventController {
 
     @GetMapping("/{eventId}")
     @Operation(operationId = "getEvent", summary = "Деталі події",
-            description = "Публічна (FR-040). Неопубліковані події повертають 404.")
+            description = "Публічна (FR-040). Неопубліковані події й події архівованих організацій "
+                    + "повертають 404.")
     @ApiResponse(responseCode = "200", description = "Подію знайдено")
     @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
     @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
@@ -105,7 +107,8 @@ public class EventController {
     @SecurityRequirement(name = OpenApiConfig.BEARER)
     @Operation(operationId = "approveEvent", summary = "Схвалити подію",
             description = "Голова організації. PENDING або UNPUBLISHED → PUBLISHED (FR-035); для неперевіреної "
-                    + "автоопублікованої події позначає її переглянутою (FR-032).")
+                    + "автоопублікованої події позначає її переглянутою (FR-032). В архівованій організації — "
+                    + "409 ORGANIZATION_ARCHIVED (FR-015).")
     @ApiResponse(responseCode = "200", description = "Подію опубліковано")
     @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
     @ApiResponse(responseCode = "401", ref = OpenApiConfig.UNAUTHORIZED)

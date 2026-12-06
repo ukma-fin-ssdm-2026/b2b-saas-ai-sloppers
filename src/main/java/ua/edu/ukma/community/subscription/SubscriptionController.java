@@ -53,10 +53,12 @@ public class SubscriptionController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(operationId = "subscribeToOrganization",
             summary = "Підписатися на нові події організації",
-            description = "Листи надходять на email акаунту, коли організація публікує нову подію.")
+            description = "Листи надходять на email акаунту, коли організація публікує нову подію. "
+                    + "На архівовану організацію підписатися не можна (409 ORGANIZATION_ARCHIVED).")
     @ApiResponse(responseCode = "204", description = "Підписку створено або вона вже існувала")
     @ApiResponse(responseCode = "401", ref = OpenApiConfig.UNAUTHORIZED)
     @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
+    @ApiResponse(responseCode = "409", ref = OpenApiConfig.CONFLICT)
     public void subscribe(
             @Parameter(description = "Ідентифікатор організації", example = ORG_ID_EXAMPLE)
             @PathVariable UUID organizationId) {

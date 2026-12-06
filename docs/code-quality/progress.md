@@ -20,7 +20,7 @@
 | ---- | -------------------- | ------------------------- | ---- |
 | C-02 | API Controllers      | `*Controller` у модулях, `common/` | ✅ |
 | C-03 | Auth Module          | `auth/`                   | ✅ реєстрація з підтвердженням пошти, вхід, JWT (HS256), ролі голів і адміна |
-| C-04 | Organizations Module | `organization/`           | ✅ CRUD, пошук, пагінація, автопублікація, логотипи |
+| C-04 | Organizations Module | `organization/`           | ✅ CRUD, пошук за назвою, описом і тегами зі словоформами, теги й фільтр, архівування, пагінація, автопублікація, логотипи |
 | C-05 | Events & Moderation  | `event/`                  | ✅ дайджест, ручне створення, модерація, прийом від скрейпера, картинки |
 | C-08 | Calendar Export      | `calendar/`               | ✅ `.ics` (RFC 5545) і посилання Google Calendar |
 | C-09 | PostgreSQL           | `infra/migrations/`       | ✅ міграції V1–V4, JDBC-реалізації репозиторіїв; профіль `inmemory` лишається для тестів |
@@ -77,10 +77,13 @@ src/main/java/ua/edu/ukma/community/
 | `POST` | `/api/v1/auth/password-reset/confirm` | новий пароль за кодом | FR-065 |
 | `GET` | `/api/v1/auth/me` | свій профіль, ознака адміна, перелік організацій, де користувач голова | FR-005 |
 | `PATCH` | `/api/v1/auth/me` | змінити ім'я та прізвище | FR-069 |
-| `GET` | `/api/v1/organizations` | каталог: пошук, пагінація | FR-017, FR-018 |
-| `GET` | `/api/v1/organizations/{id}` | профіль організації | FR-020 |
+| `GET` | `/api/v1/organizations` | каталог активних: пошук `q`, фільтр `tag`, пагінація; `archived=true` — архів для Global Admin | FR-015, FR-017, FR-018, FR-019 |
+| `GET` | `/api/v1/organizations/tags` | теги активних організацій з кількістю | FR-019 |
+| `GET` | `/api/v1/organizations/{id}` | профіль організації; архівовану бачать лише Global Admin і голови | FR-015, FR-020 |
 | `POST` | `/api/v1/organizations` | створення | FR-014 |
-| `PATCH` | `/api/v1/organizations/{id}` | редагування, вмикання автопублікації | FR-016, FR-029 |
+| `PATCH` | `/api/v1/organizations/{id}` | редагування, теги, вмикання автопублікації | FR-016, FR-019, FR-029 |
+| `POST` | `/api/v1/organizations/{id}/archive` | архівувати (лише Global Admin) | FR-015 |
+| `POST` | `/api/v1/organizations/{id}/unarchive` | повернути з архіву (лише Global Admin) | FR-015 |
 | `DELETE` | `/api/v1/organizations/{id}` | видалення разом з подіями (лише Global Admin) | — |
 | `PUT` | `/api/v1/organizations/{id}/logo` | завантаження логотипа | FR-014, FR-016 |
 | `DELETE` | `/api/v1/organizations/{id}/logo` | видалення логотипа | FR-016 |
@@ -114,7 +117,7 @@ src/main/java/ua/edu/ukma/community/
 | `POST` | `/api/v1/adverts/{id}/replies/{replyId}/withdraw` | відкликати свій відгук до рішення автора | FR-053 |
 | `GET` | `/actuator/health` | перевірка стану для probes у Minikube | ADR-004 |
 
-Разом 43 кінцеві точки API плюс `/actuator/health`.
+У таблиці 46 кінцевих точок API плюс `/actuator/health`; кінцевих точок модулів `moderation/`, `rating/` і `subscription/` сюди ще не внесено.
 
 Коди помилок, що з'явилися разом із модулями: `EVENT_NOT_FOUND` (`404`), `INVALID_STATE_TRANSITION` (`409`, наприклад для повторного зняття з публікації), `UNAUTHORIZED` (`401`), `FORBIDDEN` (`403`), `ACCOUNT_NOT_VERIFIED` (`403`), `USER_NOT_FOUND` (`404`), `LAST_HEAD` (`409`); дошка: `ADVERT_NOT_FOUND`, `REPLY_NOT_FOUND` (`404`), `OWN_ADVERT` (`403`), `ALREADY_REPLIED`, `ADVERT_CLOSED` (`409`).
 
