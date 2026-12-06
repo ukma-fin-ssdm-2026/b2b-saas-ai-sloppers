@@ -42,7 +42,8 @@
             <Class name="ua.edu.ukma.community.auth.MailCodeSender"/>
             <Class name="ua.edu.ukma.community.storage.SupabaseImageStorage"/>
             <Class name="ua.edu.ukma.community.storage.SupabaseStorageHealthIndicator"/>
-            <Class name="ua.edu.ukma.community.subscription.SubscriptionService"/>
+            <Class name="ua.edu.ukma.community.storage.ImageService"/>
+            <Class name="ua.edu.ukma.community.subscription.AnnouncementService"/>
             <Class name="ua.edu.ukma.community.subscription.LogEventAnnouncementMailer"/>
             <Class name="ua.edu.ukma.community.config.AsyncConfig"/>
             <Class name="ua.edu.ukma.community.moderation.ModerationService"/>

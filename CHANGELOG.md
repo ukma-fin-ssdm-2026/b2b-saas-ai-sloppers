@@ -25,6 +25,8 @@
 - Фільтр дайджесту подій за тегом організації (FR-039, TC-005): `GET /events?tag=`, поєднується з `organizationId` і датами
 - Джерела подій (FR-021, FR-022, FR-028): голова підключає Instagram-акаунт організації (username, @username чи посилання на профіль), вмикає, вимикає й видаляє його; у кожного джерела видно час, статус і помилку останнього запуску збору. `GET/POST /organizations/{id}/sources`, `PATCH/DELETE /organizations/{id}/sources/{sourceId}`. Коди помилок `SOURCE_NOT_FOUND`, `SOURCE_ALREADY_EXISTS`
 - Міграція `V11__create_scraper_source.sql`: таблиця `scraper_source`, зовнішній ключ `event.source_id` → `scraper_source` (`ON DELETE SET NULL`: видалення джерела лишає події)
+- Надійність R6: листи підписникам про нову подію йдуть через чергу `announcement` (міграція V12) з повторами 1 хв, 5 хв, 30 хв, 2 год; після п'яти невдач — `FAILED`, подію зняли з публікації — `CANCELLED`; два поди не надсилають той самий лист (`FOR UPDATE SKIP LOCKED`)
+- Надійність R7: файли, які Supabase не видалив, повторюються з черги `storage_cleanup` (міграція V13); щойно завантажений файл прибирається при будь-якому збої запису в БД; заміна логотипу чи постера видаляє саме замінений файл
 - Тести `JdbcEventRepository` і `JdbcSubscriptionRepository` на справжньому PostgreSQL: межі дайджесту, `null`-фільтри (інцидент #110), унікальність поста скрейпера, каскади, відбір активних підписників
 
 ### Changed

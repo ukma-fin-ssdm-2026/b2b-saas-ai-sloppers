@@ -99,4 +99,40 @@ class OrganizationLogoServiceTest {
                 .extracting(e -> ((ApiException) e).code()).isEqualTo(ErrorCode.ORGANIZATION_NOT_FOUND);
         verify(images, never()).store(anyString(), anyString(), any());
     }
+
+    @Test
+    @DisplayName("R7: запис посилання в БД упав (не ApiException) — щойно завантажений файл прибирається")
+    void databaseFailureRemovesUploadedFile() {
+        InMemoryOrganizationRepository failing = new InMemoryOrganizationRepository(FIXED_CLOCK) {
+            @Override
+            public Organization save(Organization organization) {
+                throw new IllegalStateException("connection reset");
+            }
+        };
+        logos = new OrganizationLogoService(new OrganizationService(failing, e -> {
+        }, FIXED_CLOCK), images);
+        when(images.store(anyString(), anyString(), any())).thenReturn("https://cdn/new.png");
+
+        assertThatThrownBy(() -> logos.upload(ORG_ID, file)).isInstanceOf(IllegalStateException.class);
+
+        verify(images).deleteQuietly("https://cdn/new.png");
+    }
+
+    @Test
+    @DisplayName("R7: видаляється той логотип, який справді замінено, а не прочитаний до завантаження")
+    void deletesTheLogoActuallyReplaced() {
+        when(images.store(anyString(), anyString(), any())).thenReturn("https://cdn/a.png");
+        logos.upload(ORG_ID, file);
+        // паралельний запит устиг замінити логотип, поки наш файл вантажився
+        when(images.store(anyString(), anyString(), any())).thenAnswer(inv -> {
+            organizations.swapLogo(ORG_ID, "https://cdn/b.png");
+            return "https://cdn/c.png";
+        });
+
+        logos.upload(ORG_ID, file);
+
+        verify(images).deleteQuietly("https://cdn/b.png");
+        verify(images, never()).deleteQuietly("https://cdn/a.png");
+        assertThat(organizations.get(ORG_ID).logoUrl()).isEqualTo("https://cdn/c.png");
+    }
 }

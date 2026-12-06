@@ -16,21 +16,23 @@ import ua.edu.ukma.community.event.EventPublished;
  *   <li>{@code @Async} на обмеженому пулі {@link AsyncConfig#ANNOUNCEMENTS}: запит на створення
  *       чи схвалення події не чекає SMTP і не тримає монітор {@code EventService}.</li>
  * </ul>
- * Подія вже створена й видима в дайджесті; якщо лист не дійшов, це записано в лог, а користувач
- * нічого не помічає.
+ * Подія вже створена й видима в дайджесті. Листи спершу стають у чергу ({@link AnnouncementService}),
+ * потім одразу пробують піти; ті, що не пішли, повторює {@link AnnouncementScheduler} (R6).
  */
 @Component
 public class EventAnnouncementListener {
 
-    private final SubscriptionService subscriptions;
+    private final AnnouncementService announcements;
 
-    public EventAnnouncementListener(SubscriptionService subscriptions) {
-        this.subscriptions = subscriptions;
+    public EventAnnouncementListener(AnnouncementService announcements) {
+        this.announcements = announcements;
     }
 
     @Async(AsyncConfig.ANNOUNCEMENTS)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onEventPublished(EventPublished published) {
-        subscriptions.notifyNewEvent(published.event());
+        if (announcements.enqueue(published.event()) > 0) {
+            announcements.deliverDue();
+        }
     }
 }

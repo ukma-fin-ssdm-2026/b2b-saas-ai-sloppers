@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -148,9 +149,9 @@ public class SupabaseImageStorage implements ImageStorage {
     }
 
     @Override
-    public void deleteQuietly(String publicUrl) {
+    public boolean deleteQuietly(String publicUrl) {
         if (publicUrl == null || !publicUrl.startsWith(publicPrefix)) {
-            return;
+            return true;
         }
         String key = publicUrl.substring(publicPrefix.length());
         try {
@@ -158,19 +159,24 @@ public class SupabaseImageStorage implements ImageStorage {
                     .uri(objectPath(key))
                     .retrieve()
                     .toBodilessEntity();
+            return true;
+        } catch (HttpClientErrorException.NotFound e) {
+            // уже видалено (напр., попередня спроба дійшла, а відповідь — ні)
+            return true;
         } catch (RestClientException e) {
             LOG.warn("Supabase Storage delete failed for {}/{}: {}", bucket, LogSafe.of(key),
                     LogSafe.of(e.getMessage()));
+            return false;
         }
     }
 
     /**
      * Видаляє всі файли папки (Lab 09, R2, fail safe). Ніколи не кидає {@link RestClientException}:
-     * організація вже видалена з БД, а файли, які не вдалося прибрати, лишаються «сиротами»
-     * і записуються в WARN, щоб їх можна було прибрати вручну.
+     * організація вже видалена з БД. Якщо прибрано не все, повертає {@code false}, і {@link ImageService}
+     * ставить папку в чергу на повторне видалення (R7).
      */
     @Override
-    public void deleteFolderQuietly(String folder) {
+    public boolean deleteFolderQuietly(String folder) {
         Listing listing = new Listing();
         int deleted = 0;
         try {
@@ -188,16 +194,17 @@ public class SupabaseImageStorage implements ImageStorage {
             }
         } catch (RestClientException e) {
             LOG.warn("Supabase Storage cleanup of {}/{} failed after {} deleted file(s); "
-                            + "remaining files are orphans: {}",
+                            + "the rest will be retried: {}",
                     bucket, LogSafe.of(folder), deleted, LogSafe.of(e.getMessage()));
-            return;
+            return false;
         }
         if (listing.incomplete) {
             LOG.warn("Supabase Storage cleanup of {}/{} stopped early ({}): deleted {} file(s), "
-                    + "the rest are orphans", bucket, LogSafe.of(folder), listing.reason, deleted);
-        } else {
-            LOG.info("Deleted {} file(s) under {}/{}", deleted, bucket, LogSafe.of(folder));
+                    + "the rest will be retried", bucket, LogSafe.of(folder), listing.reason, deleted);
+            return false;
         }
+        LOG.info("Deleted {} file(s) under {}/{}", deleted, bucket, LogSafe.of(folder));
+        return true;
     }
 
     /**

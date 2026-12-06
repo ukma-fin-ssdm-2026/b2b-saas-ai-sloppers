@@ -6,6 +6,7 @@ import ua.edu.ukma.community.common.error.ApiException;
 import ua.edu.ukma.community.common.error.ErrorCode;
 import ua.edu.ukma.community.common.error.FieldViolation;
 import ua.edu.ukma.community.common.pagination.OffsetPage;
+import ua.edu.ukma.community.storage.ImageSwap;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -153,8 +154,11 @@ public class OrganizationService {
                 current.createdAt(), OffsetDateTime.now(clock)));
     }
 
-    public synchronized Organization changeLogo(UUID id, String logoUrl) {
-        return organizations.save(get(id).withLogo(logoUrl, OffsetDateTime.now(clock)));
+    /** Замінює логотип і повертає попередній URL — під тим самим монітором, що й запис нового (R7). */
+    public synchronized ImageSwap<Organization> swapLogo(UUID id, String logoUrl) {
+        Organization current = get(id);
+        Organization updated = organizations.save(current.withLogo(logoUrl, OffsetDateTime.now(clock)));
+        return new ImageSwap<>(updated, current.logoUrl());
     }
 
     /**

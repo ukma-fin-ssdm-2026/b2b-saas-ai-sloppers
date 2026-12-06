@@ -9,6 +9,7 @@ import ua.edu.ukma.community.common.pagination.OffsetPage;
 import ua.edu.ukma.community.organization.Organization;
 import ua.edu.ukma.community.organization.OrganizationDeleted;
 import ua.edu.ukma.community.organization.OrganizationService;
+import ua.edu.ukma.community.storage.ImageSwap;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -107,8 +108,10 @@ public class EventService {
                 request.startsAt(), request.location(), request.originalUrl(), OffsetDateTime.now(clock)));
     }
 
-    public synchronized Event changeImage(UUID id, String imageUrl) {
-        return change(id, event -> event.withImage(imageUrl, OffsetDateTime.now(clock)));
+    /** Замінює картинку й повертає попередній URL — під тим самим монітором, що й запис нової (R7). */
+    public synchronized ImageSwap<Event> swapImage(UUID id, String imageUrl) {
+        String previous = get(id).imageUrl();
+        return new ImageSwap<>(change(id, event -> event.withImage(imageUrl, OffsetDateTime.now(clock))), previous);
     }
 
     /** Публікація в архівованій організації заборонена: інакше підписники отримали б анонс невидимої події. */

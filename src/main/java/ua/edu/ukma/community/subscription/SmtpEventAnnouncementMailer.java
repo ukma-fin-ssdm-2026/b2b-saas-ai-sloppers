@@ -39,7 +39,7 @@ public class SmtpEventAnnouncementMailer implements EventAnnouncementMailer {
         }
         body.append("\n— Студентське ком'юніті НаУКМА");
         message.setText(body.toString());
-        // MailException не ловимо тут: SubscriptionService рахує невдалі листи і пише їх у лог
+        // MailException не ловимо тут: AnnouncementService планує повторну спробу (R6)
         mail.send(message);
     }
 }
