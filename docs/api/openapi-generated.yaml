@@ -752,9 +752,9 @@ paths:
     get:
       description: "Публічна (доступна гостям). Лише опубліковані майбутні події,\
         \ відсортовані за часом початку (FR-038), без подій архівованих організаці\
-        й (FR-015). Фільтри за організацією й діапазоном дат (FR-039). Знак «+» у\
-        \ зсуві часового поясу в query потрібно кодувати як %2B або використовуват\
-        и «Z»."
+        й (FR-015). Фільтри за організацією, тегом організації й діапазоном дат по\
+        єднуються (FR-039). Знак «+» у зсуві часового поясу в query потрібно кодув\
+        ати як %2B або використовувати «Z»."
       operationId: listEvents
       parameters:
       - description: Лише події цієї організації
@@ -765,6 +765,16 @@ paths:
         schema:
           type: string
           format: uuid
+      - description: "Лише події організацій з цим тегом (FR-019), без урахування\
+          \ регістру; варіанти — GET /organizations/tags"
+        example: дебати
+        in: query
+        name: tag
+        required: false
+        schema:
+          type: string
+          maxLength: 30
+          minLength: 0
       - description: Початок не раніше (ISO 8601)
         example: 2026-10-20T00:00:00Z
         in: query
@@ -2563,6 +2573,7 @@ components:
           - ALREADY_RATED
           - ADVERT_NOT_CLOSED
           - ORGANIZATION_ARCHIVED
+          - CONFLICT
           - TOO_MANY_REQUESTS
           - PAYLOAD_TOO_LARGE
           - UNSUPPORTED_MEDIA_TYPE
