@@ -15,6 +15,7 @@ import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 
@@ -46,14 +47,21 @@ public class EventService {
         }
         OffsetDateTime now = OffsetDateTime.now(clock);
         OffsetDateTime lowerBound = from != null && from.isAfter(now) ? from : now;
+        // події архівованих організацій у каталог не потрапляють (FR-015, TC-006)
+        Set<UUID> archived = organizations.archivedIds();
         List<Event> upcoming = events.findPublishedBetween(organizationId, lowerBound, to).stream()
+                .filter(e -> !archived.contains(e.organizationId()))
                 .sorted(BY_START)
                 .toList();
         return OffsetPage.of(upcoming, limit, offset);
     }
 
+    /** Подія для гостей і експорту в календар: неопублікована або з архівованої організації — 404. */
     public Event getPublished(UUID id) {
-        return events.findById(id).filter(Event::isPublished).orElseThrow(() -> notFound(id));
+        return events.findById(id)
+                .filter(Event::isPublished)
+                .filter(e -> !organizations.isArchived(e.organizationId()))
+                .orElseThrow(() -> notFound(id));
     }
 
     public Event get(UUID id) {
@@ -72,7 +80,7 @@ public class EventService {
     }
 
     public synchronized Event create(UUID organizationId, EventCreateRequest request) {
-        organizations.get(organizationId);
+        organizations.requireActive(organizationId);
         OffsetDateTime now = OffsetDateTime.now(clock);
         Event created = events.save(new Event(UUID.randomUUID(), organizationId, request.title().trim(),
                 request.description(), request.startsAt(), request.location(), request.originalUrl(),
@@ -90,8 +98,10 @@ public class EventService {
         return change(id, event -> event.withImage(imageUrl, OffsetDateTime.now(clock)));
     }
 
+    /** Публікація в архівованій організації заборонена: інакше підписники отримали б анонс невидимої події. */
     public synchronized Event approve(UUID id) {
         Event before = get(id);
+        organizations.requireActive(before.organizationId());
         Event after = change(id, event -> event.approve(OffsetDateTime.now(clock)));
         if (before.status() != EventStatus.PUBLISHED && after.isPublished()) {
             announce(after);
@@ -113,6 +123,10 @@ public class EventService {
             return Optional.empty();
         }
         Organization organization = organizations.get(scraped.organizationId());
+        if (organization.isArchived()) {
+            // скрейпер ще міг зібрати пост до архівування: подію не створюємо, як і для дубліката
+            return Optional.empty();
+        }
         EventStatus status = organization.autoPublish() ? EventStatus.PUBLISHED : EventStatus.PENDING;
         OffsetDateTime now = OffsetDateTime.now(clock);
         Event saved = events.save(new Event(UUID.randomUUID(), organization.id(), scraped.title(),

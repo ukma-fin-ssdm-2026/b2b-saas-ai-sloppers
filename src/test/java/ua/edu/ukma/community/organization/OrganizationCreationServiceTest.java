@@ -65,7 +65,7 @@ class OrganizationCreationServiceTest {
     final User head = new User(UUID.randomUUID(), "head@ukma.edu.ua", "hash", UserStatus.ACTIVE, false, null,
             now, now);
     final OrganizationCreateRequest request = new OrganizationCreateRequest("FIDo", "fido", null, null, null,
-            "head@ukma.edu.ua");
+            "head@ukma.edu.ua", null);
 
     @Mock
     OrganizationService organizations;

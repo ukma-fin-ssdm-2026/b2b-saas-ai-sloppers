@@ -33,6 +33,7 @@ import ua.edu.ukma.community.rating.RatingService;
 import ua.edu.ukma.community.rating.RatingSummary;
 
 import java.net.URI;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -60,14 +61,27 @@ public class OrganizationController {
 
     @GetMapping
     @Operation(operationId = "listOrganizations", summary = "Список організацій",
-            description = "Публічна (доступна гостям). Пагінація зі зсувом, сортування за назвою. "
-                    + "Кожна організація — з рейтингом (FR-064).")
+            description = "Публічна (доступна гостям). Лише активні організації (FR-017), пагінація зі зсувом, "
+                    + "сортування за назвою. Пошук і фільтр за тегом поєднуються. Кожна організація — з рейтингом "
+                    + "(FR-064). archived=true показує лише архівовані й доступний тільки Global Admin (FR-015).")
     @ApiResponse(responseCode = "200", description = "Сторінка організацій")
     @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
+    @ApiResponse(responseCode = "401", ref = OpenApiConfig.UNAUTHORIZED)
+    @ApiResponse(responseCode = "403", ref = OpenApiConfig.FORBIDDEN)
     public OffsetPage<OrganizationResponse> listOrganizations(
-            @Parameter(description = "Пошук за назвою або slug, без урахування регістру", example = "клуб")
+            @Parameter(description = "Пошук за назвою, описом, slug і тегами (FR-018): без урахування регістру "
+                    + "й закінчень слів, кожне слово запиту має знайтися", example = "дебати")
             @RequestParam(name = "q", required = false)
             @Size(max = 100, message = "Пошуковий запит: не довше 100 символів") String q,
+
+            @Parameter(description = "Лише організації з цим тегом (FR-019), без урахування регістру",
+                    example = "волонтерство")
+            @RequestParam(name = "tag", required = false)
+            @Size(max = 30, message = "Тег: не довше 30 символів") String tag,
+
+            @Parameter(description = "true — лише архівовані організації (тільки Global Admin)",
+                    schema = @Schema(defaultValue = "false"))
+            @RequestParam(name = "archived", defaultValue = "false") boolean archived,
 
             @Parameter(description = "Розмір сторінки, 1–100",
                     schema = @Schema(defaultValue = "20", minimum = "1", maximum = "100"))
@@ -79,22 +93,37 @@ public class OrganizationController {
                     schema = @Schema(defaultValue = "0", minimum = "0"))
             @RequestParam(name = "offset", defaultValue = "0")
             @Min(value = 0, message = "offset має бути ≥ 0") int offset) {
-        OffsetPage<Organization> page = organizations.list(q, limit, offset);
+        if (archived) {
+            policy.requireGlobalAdmin(currentUser.require());
+        }
+        OffsetPage<Organization> page = organizations.list(q, tag, archived, limit, offset);
         Map<UUID, RatingSummary> rated = ratings.organizationSummaries(
                 page.data().stream().map(Organization::id).toList());
         return page.map(o -> new OrganizationResponse(o, rated.get(o.id())));
     }
 
+    @GetMapping("/tags")
+    @Operation(operationId = "listOrganizationTags", summary = "Теги каталогу",
+            description = "Публічна. Теги активних організацій з кількістю організацій, за абеткою: "
+                    + "варіанти для фільтра tag у списку організацій (FR-019).")
+    @ApiResponse(responseCode = "200", description = "Теги")
+    public List<TagSummary> listOrganizationTags() {
+        return organizations.tags();
+    }
+
     @GetMapping("/{organizationId}")
     @Operation(operationId = "getOrganization", summary = "Організація за ідентифікатором",
-            description = "Публічна (доступна гостям). З рейтингом (FR-064).")
+            description = "Публічна (доступна гостям). З рейтингом (FR-064). Архівовану організацію бачать лише "
+                    + "Global Admin і її голови, для решти — 404 (FR-015).")
     @ApiResponse(responseCode = "200", description = "Організацію знайдено")
     @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
     @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
     public OrganizationResponse getOrganization(
             @Parameter(description = "Ідентифікатор організації (UUID)", example = ORG_ID_EXAMPLE)
             @PathVariable("organizationId") UUID organizationId) {
-        Organization organization = organizations.get(organizationId);
+        Organization organization = organizations.getForViewer(organizationId, () -> currentUser.optional()
+                .map(user -> user.globalAdmin() || policy.isHead(user, organizationId))
+                .orElse(false));
         return new OrganizationResponse(organization, ratings.organizationSummary(organizationId));
     }
 
@@ -134,6 +163,43 @@ public class OrganizationController {
             @Valid @RequestBody OrganizationUpdateRequest request) {
         policy.requireHeadOrAdmin(currentUser.require(), organizationId);
         return organizations.update(organizationId, request);
+    }
+
+    @PostMapping("/{organizationId}/archive")
+    @SecurityRequirement(name = OpenApiConfig.BEARER)
+    @Operation(operationId = "archiveOrganization", summary = "Архівувати організацію",
+            description = "Лише Global Admin (FR-015). Організація зникає з каталогу й пошуку, її події — з дайджесту "
+                    + "й експорту в календар. Нові події, публікація й підписка стають недоступні "
+                    + "(409 ORGANIZATION_ARCHIVED). Дані не видаляються: unarchive повертає все як було.")
+    @ApiResponse(responseCode = "200", description = "Організацію архівовано")
+    @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
+    @ApiResponse(responseCode = "401", ref = OpenApiConfig.UNAUTHORIZED)
+    @ApiResponse(responseCode = "403", ref = OpenApiConfig.FORBIDDEN)
+    @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
+    @ApiResponse(responseCode = "409", ref = OpenApiConfig.CONFLICT)
+    public Organization archiveOrganization(
+            @Parameter(description = "Ідентифікатор організації (UUID)", example = ORG_ID_EXAMPLE)
+            @PathVariable("organizationId") UUID organizationId) {
+        policy.requireGlobalAdmin(currentUser.require());
+        return organizations.archive(organizationId);
+    }
+
+    @PostMapping("/{organizationId}/unarchive")
+    @SecurityRequirement(name = OpenApiConfig.BEARER)
+    @Operation(operationId = "unarchiveOrganization", summary = "Повернути організацію з архіву",
+            description = "Лише Global Admin (FR-015). Організація й її опубліковані майбутні події знову "
+                    + "в каталогах. 409 INVALID_STATE_TRANSITION, якщо організація не в архіві.")
+    @ApiResponse(responseCode = "200", description = "Організацію повернуто з архіву")
+    @ApiResponse(responseCode = "400", ref = OpenApiConfig.BAD_REQUEST)
+    @ApiResponse(responseCode = "401", ref = OpenApiConfig.UNAUTHORIZED)
+    @ApiResponse(responseCode = "403", ref = OpenApiConfig.FORBIDDEN)
+    @ApiResponse(responseCode = "404", ref = OpenApiConfig.NOT_FOUND)
+    @ApiResponse(responseCode = "409", ref = OpenApiConfig.CONFLICT)
+    public Organization unarchiveOrganization(
+            @Parameter(description = "Ідентифікатор організації (UUID)", example = ORG_ID_EXAMPLE)
+            @PathVariable("organizationId") UUID organizationId) {
+        policy.requireGlobalAdmin(currentUser.require());
+        return organizations.unarchive(organizationId);
     }
 
     @DeleteMapping("/{organizationId}")

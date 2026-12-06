@@ -47,8 +47,9 @@ public class SecurityConfig {
                                 V1 + "/auth/resend-code", V1 + "/auth/login", V1 + "/auth/password-reset",
                                 V1 + "/auth/password-reset/confirm").permitAll()
                         // гості: каталог, події, календар (FR-007)
-                        .requestMatchers(HttpMethod.GET, V1 + "/organizations", V1 + "/organizations/{organizationId}",
-                                V1 + "/events", V1 + "/events/{eventId}", V1 + "/events/{eventId}/calendar.ics",
+                        .requestMatchers(HttpMethod.GET, V1 + "/organizations", V1 + "/organizations/tags",
+                                V1 + "/organizations/{organizationId}", V1 + "/events", V1 + "/events/{eventId}",
+                                V1 + "/events/{eventId}/calendar.ics",
                                 V1 + "/events/{eventId}/calendar/google").permitAll()
                         // документація й службові
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**",

@@ -1,10 +1,13 @@
 package ua.edu.ukma.community.organization;
 
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
+import java.util.List;
 
 @Schema(description = "Дані для створення організації (лише суперадмін)")
 public record OrganizationCreateRequest(
@@ -35,6 +38,12 @@ public record OrganizationCreateRequest(
                 + "Організація без голови не створюється (FR-011, FR-014)", example = "head@ukma.edu.ua",
                 requiredMode = Schema.RequiredMode.REQUIRED)
         @NotBlank(message = "Пошта першого голови обов'язкова")
-        String headEmail
+        String headEmail,
+
+        @ArraySchema(arraySchema = @Schema(description = "Теги (FR-014, FR-019): до 10, кожен 2–30 символів — "
+                + "літери й цифри, між словами пробіл, дефіс або апостроф. Регістр і зайві пробіли не враховуються, "
+                + "дублікати відкидаються"), schema = @Schema(example = "дебати"))
+        @Size(max = OrganizationTags.MAX_TAGS, message = OrganizationTags.TOO_MANY_MESSAGE)
+        List<String> tags
 ) {
 }

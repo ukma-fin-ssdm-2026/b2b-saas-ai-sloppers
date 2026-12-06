@@ -145,13 +145,13 @@
 | TC-002 | US-001, FR-001 | Реєстрація з доменом `@gmail.com` відхиляється з поясненням | П-1 ⏳ |
 | TC-003 | US-001, FR-003, FR-004 | Код після 15 хвилин або 5 невдалих спроб недійсний; новий код активує акаунт | П-2 ⏳ |
 | TC-004 | US-002, FR-007, FR-038 | Каталог подій доступний без токена, показує лише майбутні опубліковані події | П-10 ✅ `EventServiceTest.Digest#onlyPublishedUpcomingSortedByStart`, `#boundariesAreInclusiveLowerExclusiveUpper`, `#pastFromIsClampedToNow` |
-| TC-005 | US-002, FR-039 | Комбінований фільтр за організацією, тегом і датами повертає коректну вибірку | П-10 частково ✅ `EventServiceTest.Digest#filtersByOrganization` (тег і дати — 🟡) |
-| TC-006 | US-002, FR-030 | Події «На модерації», «Відхилено» та події архівованих організацій не повертаються | П-10 ✅ `EventServiceTest#getPublishedHidesPendingEvent` |
+| TC-005 | US-002, FR-039 | Комбінований фільтр за організацією, тегом і датами повертає коректну вибірку | П-10 частково ✅ `EventServiceTest.Digest#filtersByOrganization` (дати — 🟡; тег організації вже є — FR-019, але фільтра подій за ним ще немає ⏳) |
+| TC-006 | US-002, FR-030, FR-015 | Події «На модерації», «Відхилено» та події архівованих організацій не повертаються | П-10 ✅ `EventServiceTest#getPublishedHidesPendingEvent`, `#getPublishedHidesArchivedOrganizationEvent`, `Digest#hidesEventsOfArchivedOrganizations`, `OrganizationFlowIntegrationTest#archiveLifecycle` |
 | TC-007 | US-003, FR-041 | Google Calendar deep link містить назву, час, локацію й опис події | П-11 🟡 |
 | TC-008 | US-003, FR-042, NFR-011 | Файл `.ics` відповідає RFC 5545 та імпортується в Google Calendar і Apple Calendar | П-11 🟡 |
 | TC-009 | US-003, NFR-011 | Час події коректний для Europe/Kyiv, зокрема на датах переходу на літній час | П-11 🟡 |
-| TC-010 | US-004, FR-018 | Пошук «дебати» знаходить «Дебатний клуб» (інша словоформа) | П-9 частково ✅ `OrganizationServiceTest.ListOrganizations#searchIsCaseInsensitiveAndTrimmed` (словоформи — 🟡) |
-| TC-011 | US-004, FR-017, FR-019 | Пагінація по 20 і фільтр за тегом працюють разом | П-9 частково ✅ `InMemoryOrganizationRepositoryTest#paginationBeyondSeedData` (тег — 🟡) |
+| TC-010 | US-004, FR-018 | Пошук «дебати» знаходить «Дебатний клуб» (інша словоформа) | П-9 ✅ `OrganizationSearchTest`, `OrganizationServiceTest.ListOrganizations#searchIgnoresWordForms`, `#searchMatchesDescriptionAndTags`, `OrganizationFlowIntegrationTest#searchByWordFormAndDescription` |
+| TC-011 | US-004, FR-017, FR-019 | Пагінація по 20 і фільтр за тегом працюють разом | П-9 ✅ `InMemoryOrganizationRepositoryTest#paginationBeyondSeedData`, `OrganizationServiceTest.ListOrganizations#filtersByTagCombinedWithSearch`, `OrganizationTagsTest`, `JdbcOrganizationRepositoryTest`, `OrganizationFlowIntegrationTest#tagsAndFilter` |
 | TC-012 | US-005, FR-014, FR-011 | Створення організації без голови відхиляється | П-5 ⏳ |
 | TC-013 | US-005, FR-014 | Друга організація з тією самою назвою не створюється | П-5 ✅ `OrganizationServiceTest.Create#duplicateSlugIsRejected` |
 | TC-014 | US-005, FR-005 | Користувач без ролі Global Admin отримує 403 при створенні організації | П-4 ⏳ |
@@ -190,6 +190,7 @@
 | TC-047 | NFR-010 | HTTPS із TLS ≥ 1.2, токен діє ≤ 60 хв, секрети відсутні в репозиторії | поза планом: після деплою в Minikube |
 | TC-048 | FR-065, FR-003 | Скидання пароля: код на пошту, новий пароль діє, старий ні; невідома пошта не розкривається; строк і спроби коду | ✅ `RegistrationServiceTest#resetsPasswordWithCode`, `#resetForUnknownOrBlockedEmail`, `#resetCodeHasAttemptsAndTtl`, `#resetRequestCooldown`, `#resetActivatesPendingAccount`, `AuthFlowIntegrationTest#passwordReset` |
 | TC-049 | FR-069 | Ім'я та прізвище: задаються при реєстрації чи через `PATCH /auth/me`, валідуються; інші бачать їх в оголошенні, відгуках, списку голів і журналі ролей | ✅ `NamesTest`, `RegistrationServiceTest#registersWithOptionalNames`, `AuthFlowIntegrationTest#namesAreVisibleToOthers`, `BoardFlowIntegrationTest#namesInsteadOfIds` |
+| TC-050 | FR-015 | Архівує лише Global Admin; архівована організація зникає з каталогу й пошуку, профіль — 404 для всіх, крім адміна й голів; нові події й підписка → 409; повернення з архіву відновлює все | ✅ `OrganizationServiceTest.Archive`, `EventServiceTest#approveInArchivedOrganizationIsConflict`, `Ingest#archivedOrganizationIsSkipped`, `JdbcOrganizationRepositoryTest#archiveRoundTrip`, `OrganizationFlowIntegrationTest#archiveLifecycle` |
 
 ---
 

@@ -8,8 +8,10 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 
 @Repository
@@ -27,14 +29,14 @@ public class InMemoryOrganizationRepository implements OrganizationRepository {
     public InMemoryOrganizationRepository(Clock clock) {
         OffsetDateTime seededAt = OffsetDateTime.now(clock).minusDays(SEED_AGE_DAYS);
         seed(new Organization(DEBATE_CLUB_ID, "Дебатний клуб НаУКМА", "debate-club",
-                "Щотижневі тренування з британського парламентського формату", "ukma.debate",
-                "debate@ukma.edu.ua", null, false, seededAt, seededAt));
+                "Щотижневі тренування з британського парламентського формату", List.of("дебати", "публічні виступи"),
+                "ukma.debate", "debate@ukma.edu.ua", null, false, null, seededAt, seededAt));
         seed(new Organization(CODING_CLUB_ID, "Клуб програмування", "coding-club",
-                "Хакатони, лекції та підготовка до олімпіад", "ukma.coding",
-                "coding@ukma.edu.ua", null, true, seededAt, seededAt));
+                "Хакатони, лекції та підготовка до олімпіад", List.of("it", "хакатони"), "ukma.coding",
+                "coding@ukma.edu.ua", null, true, null, seededAt, seededAt));
         seed(new Organization(VOLUNTEERS_ID, "Волонтерський рух Могилянки", "volunteers",
-                "Збори, допомога ветеранам і переселенцям", "mohyla.volunteers",
-                null, null, false, seededAt, seededAt));
+                "Збори, допомога ветеранам і переселенцям", List.of("волонтерство"), "mohyla.volunteers",
+                null, null, false, null, seededAt, seededAt));
     }
 
     @Override
@@ -52,6 +54,14 @@ public class InMemoryOrganizationRepository implements OrganizationRepository {
     @Override
     public List<Organization> findAll() {
         return List.copyOf(store.values());
+    }
+
+    @Override
+    public Set<UUID> findArchivedIds() {
+        return store.values().stream()
+                .filter(Organization::isArchived)
+                .map(Organization::id)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
