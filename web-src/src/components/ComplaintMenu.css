@@ -53,11 +53,21 @@ html[data-shell-tone='light'] .complaint-menu__item:hover {
   align-items: center;
   justify-content: center;
   padding: 1rem;
+}
+
+.complaint-backdrop__scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
   background: rgba(8, 7, 12, 0.68);
   backdrop-filter: blur(6px);
+  cursor: pointer;
 }
 
 .complaint-dialog {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 28rem;
   padding: 1.5rem;

@@ -14,32 +14,57 @@ export interface AuthSession {
 const SESSION_KEY = 'community-auth-session'
 const LEGACY_DEMO_TOKEN = 'demo-admin-token'
 
+function sanitizeUsername(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const clean = raw.trim().replace(/[^a-zA-Z0-9._%+\-@]/g, '').slice(0, 254)
+  return clean.length > 0 ? clean : null
+}
+
+function sanitizeToken(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const clean = raw.trim()
+  if (clean.length === 0 || clean === LEGACY_DEMO_TOKEN) return null
+  return clean
+}
+
 function normalizeHeadOf(raw: unknown): string[] {
   if (!Array.isArray(raw)) return []
-  return raw.filter((item): item is string => typeof item === 'string' && item.length > 0)
+  return raw
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim().replace(/[^a-zA-Z0-9_-]/g, ''))
+    .filter((item) => item.length > 0)
 }
 
 function normalizeSession(raw: unknown): AuthSession | null {
   if (!raw || typeof raw !== 'object') return null
   const parsed = raw as {
-    username?: string
-    role?: AuthRole
-    token?: string
-    kind?: string
+    username?: unknown
+    role?: unknown
+    token?: unknown
+    kind?: unknown
     globalAdmin?: unknown
     headOf?: unknown
   }
-  if (!parsed.username || !parsed.token || !parsed.role) return null
   // Drop old demo sessions — only real JWT is accepted.
-  if (parsed.kind === 'demo' || parsed.token === LEGACY_DEMO_TOKEN) return null
+  if (parsed.kind === 'demo') return null
+  const username = sanitizeUsername(parsed.username)
+  const token = sanitizeToken(parsed.token)
+  const role: AuthRole | null =
+    parsed.role === 'admin'
+      ? 'admin'
+      : typeof parsed.role === 'string' && parsed.role.trim().length > 0
+        ? 'user'
+        : null
+  if (!username || !token || !role) return null
+
   const globalAdmin =
     typeof parsed.globalAdmin === 'boolean'
       ? parsed.globalAdmin
-      : parsed.role === 'admin'
+      : role === 'admin'
   return {
-    username: parsed.username,
-    role: globalAdmin ? 'admin' : parsed.role,
-    token: parsed.token,
+    username,
+    role: globalAdmin ? 'admin' : role,
+    token,
     kind: 'api',
     globalAdmin,
     headOf: normalizeHeadOf(parsed.headOf),
@@ -77,7 +102,8 @@ export function readSession(): AuthSession | null {
 }
 
 export function writeSession(session: AuthSession): void {
-  const normalized = normalizeSession(session) ?? session
+  const normalized = normalizeSession(session)
+  if (!normalized) return
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(normalized))
 }
 

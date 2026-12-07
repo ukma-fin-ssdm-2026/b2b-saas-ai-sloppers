@@ -47,7 +47,7 @@ function renderProfile() {
 }
 
 beforeEach(() => {
-  writeSession(createSession('student@ukma.edu.ua', 'student', 'jwt'))
+  writeSession(createSession('student@ukma.edu.ua', 'user', 'jwt'))
   meMock.mockResolvedValue(user())
 })
 

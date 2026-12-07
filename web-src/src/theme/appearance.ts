@@ -194,7 +194,7 @@ export function writeSavedAppearance(
 
 export function hexToRgb(hex: string): [number, number, number] {
   const clean = normalizeHex(hex) ?? DEFAULT_APPEARANCE.accent
-  const n = parseInt(clean.slice(1), 16)
+  const n = Number.parseInt(clean.slice(1), 16)
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 

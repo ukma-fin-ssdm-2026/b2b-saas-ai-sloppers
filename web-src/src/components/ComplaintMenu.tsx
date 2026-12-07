@@ -140,12 +140,13 @@ function ComplaintMenu({ targetType, targetId }: ComplaintMenuProps) {
 
       {dialogOpen
         ? createPortal(
-            <div
-              className="complaint-backdrop"
-              onClick={(e) => {
-                if (e.target === e.currentTarget) closeDialog()
-              }}
-            >
+            <div className="complaint-backdrop">
+              <button
+                type="button"
+                className="complaint-backdrop__scrim"
+                aria-label="Закрити діалог"
+                onClick={closeDialog}
+              />
               <div
                 className="complaint-dialog"
                 role="dialog"

@@ -1008,7 +1008,7 @@ const StringLights = ({
       const day = th === 'light';
       lightUniforms.uBase.value.set(wc || '#1d2a20');
       lightUniforms.uKey.value = day ? 0.55 : 0.035;
-      lightUniforms.uAmbient.value = day ? 1 : 1;
+      lightUniforms.uAmbient.value = 1;
       lightUniforms.uSpec.value = day ? 0.7 : 0.55;
       lightUniforms.uEnvTop.value.setRGB(day ? 0.85 : 0.035, day ? 0.86 : 0.034, day ? 0.88 : 0.045);
       lightUniforms.uEnvBottom.value.setRGB(day ? 0.35 : 0.006, day ? 0.35 : 0.006, day ? 0.36 : 0.009);

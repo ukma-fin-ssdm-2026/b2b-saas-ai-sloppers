@@ -119,15 +119,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const tokens = await loginApi(trimmed, password)
       let globalAdmin = false
       let headOf: string[] = []
+      let resolvedUsername = trimmed.toLowerCase()
       try {
         const me = await meApi(tokens.accessToken)
         globalAdmin = Boolean(me.globalAdmin)
         headOf = Array.isArray(me.headOf) ? me.headOf : []
+        if (me.email) {
+          resolvedUsername = me.email.trim().toLowerCase()
+        }
       } catch {
         // Token is still usable even if /me fails transiently.
       }
       const next = createSession(
-        trimmed.toLowerCase(),
+        resolvedUsername,
         globalAdmin ? 'admin' : 'user',
         tokens.accessToken,
         { globalAdmin, headOf },
