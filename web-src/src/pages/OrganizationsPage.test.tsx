@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { forwardRef, useImperativeHandle } from 'react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from '../auth/AuthContext'
 import { ApiError } from '../api/organizations'
 import { ThemeProvider } from '../theme/ThemeContext'
@@ -13,7 +13,11 @@ vi.mock('../api/organizations', async () => {
   const actual = await vi.importActual<typeof import('../api/organizations')>(
     '../api/organizations',
   )
-  return { ...actual, listOrganizations: vi.fn() }
+  return {
+    ...actual,
+    listOrganizations: vi.fn(),
+    listOrganizationTags: vi.fn(),
+  }
 })
 
 const focusIndexMock = vi.fn()
@@ -45,8 +49,11 @@ vi.mock('../components/CircularCarousel', () => {
   return { default: MockCarousel }
 })
 
-const { listOrganizations } = await import('../api/organizations')
+const { listOrganizations, listOrganizationTags } = await import(
+  '../api/organizations'
+)
 const listMock = vi.mocked(listOrganizations)
+const tagsMock = vi.mocked(listOrganizationTags)
 
 function organization(overrides: Partial<Organization> = {}): Organization {
   return {
@@ -55,6 +62,7 @@ function organization(overrides: Partial<Organization> = {}): Organization {
     slug: 'debate-club',
     autoPublish: false,
     description: 'Щотижневі тренування',
+    tags: [],
     createdAt: '2026-03-01T10:00:00+02:00',
     updatedAt: '2026-03-01T10:00:00+02:00',
     ...overrides,
@@ -94,6 +102,10 @@ function renderPage() {
   )
 }
 
+beforeEach(() => {
+  tagsMock.mockResolvedValue([])
+})
+
 afterEach(() => {
   vi.resetAllMocks()
   focusIndexMock.mockReset()
@@ -106,6 +118,32 @@ describe('OrganizationsPage', () => {
     renderPage()
 
     expect(screen.getByText('Завантаження…')).toBeInTheDocument()
+  })
+
+  it('фільтрує каталог за тегом і скидає фільтр повторним кліком', async () => {
+    const user = userEvent.setup()
+    tagsMock.mockResolvedValue([{ name: 'дебати', organizations: 1 }])
+    listMock.mockResolvedValue(page([organization({ tags: ['дебати'] })]))
+
+    renderPage()
+
+    expect(
+      await screen.findByRole('button', { name: 'дебати (1)' }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'дебати (1)' }))
+
+    await waitFor(() =>
+      expect(listMock).toHaveBeenCalledWith(
+        expect.objectContaining({ tag: 'дебати' }),
+      ),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'дебати (1)' }))
+    await waitFor(() =>
+      expect(listMock).toHaveBeenCalledWith(
+        expect.objectContaining({ tag: undefined }),
+      ),
+    )
   })
 
   it('запитує всі організації сторінками по 100', async () => {
