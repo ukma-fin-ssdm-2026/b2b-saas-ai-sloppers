@@ -41,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * справжні контролери. Контекст спільний з іншими наскрізними тестами, тож кожен тест створює власних
  * користувачів і організацію з унікальним slug і тегом.
  */
-@SpringBootTest
+@SpringBootTest(properties = "auth.admin-emails=org-flow-admin@ukma.edu.ua")
 @AutoConfigureMockMvc
 @ActiveProfiles("inmemory")
 @Tag("integration")
@@ -50,6 +50,8 @@ class OrganizationFlowIntegrationTest {
 
     static final String ORGANIZATIONS = "/api/v1/organizations";
     static final String EVENTS = "/api/v1/events";
+    /** Must match auth.admin-emails: CurrentUser syncs globalAdmin from the allow-list. */
+    static final String ADMIN_EMAIL = "org-flow-admin@ukma.edu.ua";
 
     @Autowired
     MockMvc mvc;
@@ -76,9 +78,15 @@ class OrganizationFlowIntegrationTest {
     void setUp() {
         suffix = UUID.randomUUID().toString().substring(0, 8);
         head = user("head", false);
-        adminToken = token(user("admin", true));
+        adminToken = token(adminUser());
         headToken = token(head);
         userToken = token(user("alice", false));
+    }
+
+    private User adminUser() {
+        OffsetDateTime now = OffsetDateTime.now();
+        return users.findByEmail(ADMIN_EMAIL).orElseGet(() -> users.save(
+                new User(UUID.randomUUID(), ADMIN_EMAIL, "hash", UserStatus.ACTIVE, true, null, now, now)));
     }
 
     private User user(String name, boolean globalAdmin) {
