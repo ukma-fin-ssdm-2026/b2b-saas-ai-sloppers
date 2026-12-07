@@ -1,28 +1,19 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { AuthProvider } from '../../auth/AuthContext'
-import { createSession, writeSession, clearSession } from '../../auth/session'
+import { clearSession, createSession, writeSession } from '../../auth/session'
 import AdminLayout from './AdminLayout'
-
-vi.mock('../../auth/confirmLogout', () => ({
-  confirmLogout: vi.fn(() => true),
-}))
-
-const { confirmLogout } = await import('../../auth/confirmLogout')
-const confirmMock = vi.mocked(confirmLogout)
 
 afterEach(() => {
   cleanup()
   clearSession()
-  vi.clearAllMocks()
 })
 
-function renderAdmin() {
+function renderLayout(initialPath = '/admin') {
   return render(
     <AuthProvider>
-      <MemoryRouter initialEntries={['/admin']}>
+      <MemoryRouter initialEntries={[initialPath]}>
         <Routes>
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<p>child</p>} />
@@ -34,25 +25,74 @@ function renderAdmin() {
 }
 
 describe('AdminLayout', () => {
-  it('показує email з сесії без демо-мітки', () => {
-    writeSession(createSession('a.butyrin@ukma.edu.ua', 'admin', 'jwt'))
-    renderAdmin()
+  it('показує повне меню й банер для Global Admin', () => {
+    writeSession(
+      createSession('admin@ukma.edu.ua', 'admin', 'jwt', {
+        globalAdmin: true,
+        headOf: [],
+      }),
+    )
 
+    renderLayout()
+
+    expect(screen.getByText('Адмін')).toBeInTheDocument()
     expect(
-      screen.getByText('Адмін · a.butyrin@ukma.edu.ua'),
+      screen.getByRole('heading', { name: 'Панель керування' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText(/Створюй організації й події з фото/),
-    ).toBeInTheDocument()
-    expect(screen.queryByText(/демо/i)).not.toBeInTheDocument()
+    expect(screen.getByText(/Створюй організації/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Огляд' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Організації' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Усі події' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Модерація' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Сайт →' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Вийти' })).not.toBeInTheDocument()
   })
 
-  it('Вийти викликає confirm і чистить сесію', async () => {
-    writeSession(createSession('a.butyrin@ukma.edu.ua', 'admin', 'jwt'))
-    const user = userEvent.setup()
-    renderAdmin()
+  it('для голови однієї організації ховає Усі події й Модерацію та показує свій банер', () => {
+    writeSession(
+      createSession('head@ukma.edu.ua', 'user', 'jwt', {
+        globalAdmin: false,
+        headOf: ['org-1'],
+      }),
+    )
 
-    await user.click(screen.getByRole('button', { name: 'Вийти' }))
-    expect(confirmMock).toHaveBeenCalled()
+    renderLayout()
+
+    expect(screen.getByText('Кабінет голови')).toBeInTheDocument()
+    expect(
+      screen.getByText(/Керуй подіями й джерелами своєї організації/i),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Моя організація' }),
+    ).toHaveAttribute('href', '/admin/organizations/org-1')
+    expect(screen.getByRole('link', { name: 'Події' })).toHaveAttribute(
+      'href',
+      '/admin/organizations/org-1/events',
+    )
+    expect(
+      screen.queryByRole('link', { name: 'Усі події' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'Модерація' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('для голови кількох організацій показує Організації без Усі події й Модерація', () => {
+    writeSession(
+      createSession('head@ukma.edu.ua', 'user', 'jwt', {
+        globalAdmin: false,
+        headOf: ['org-1', 'org-2'],
+      }),
+    )
+
+    renderLayout()
+
+    expect(screen.getByRole('link', { name: 'Організації' })).toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'Усі події' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('link', { name: 'Модерація' }),
+    ).not.toBeInTheDocument()
   })
 })

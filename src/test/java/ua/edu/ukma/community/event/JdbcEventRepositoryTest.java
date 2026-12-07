@@ -78,6 +78,18 @@ class JdbcEventRepositoryTest {
     }
 
     @Test
+    @DisplayName("findPublishedBetween виконується без SQL-помилки (пробіл перед FROM)")
+    void findPublishedBetweenSqlIsValid() {
+        Event upcoming = event(orgId, EventStatus.PUBLISHED, now().plusDays(1));
+        event(orgId, EventStatus.PENDING, now().plusDays(2));
+        event(orgId, EventStatus.PUBLISHED, now().minusDays(1));
+
+        List<Event> found = events.findPublishedBetween(orgId, now(), null);
+
+        assertThat(found).extracting(Event::id).containsExactly(upcoming.id());
+    }
+
+    @Test
     @DisplayName("зберігає й читає всі поля, зокрема null, з часом у поясі годинника")
     void roundTrip() {
         Event full = event(orgId, EventStatus.PUBLISHED, now().plusDays(1));

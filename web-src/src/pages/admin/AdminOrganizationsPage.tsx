@@ -1,22 +1,29 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import {
   createOrganization,
+  getOrganization,
+  listOrganizationTags,
   listOrganizations,
   uploadOrganizationLogo,
 } from '../../api/organizations'
 import { useAuth } from '../../auth/AuthContext'
+import TagInput from '../../components/TagInput'
 import type { Organization } from '../../types/organization'
 import { apiErrorMessage, suggestSlug } from '../../utils/apiErrorMessage'
 
 function AdminOrganizationsPage() {
   const navigate = useNavigate()
-  const { session } = useAuth()
+  const { session, isGlobalAdmin, headOf } = useAuth()
+  const isAdmin = isGlobalAdmin
+  const singleOrgId = !isAdmin && headOf.length === 1 ? headOf[0] : null
   const [items, setItems] = useState<Organization[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
+  const [showArchived, setShowArchived] = useState(false)
+  const [tagSuggestions, setTagSuggestions] = useState<string[]>([])
 
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
@@ -25,18 +32,37 @@ function AdminOrganizationsPage() {
     () => session?.username?.includes('@') ? session.username : '',
   )
   const [description, setDescription] = useState('')
+  const [tags, setTags] = useState<string[]>([])
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
+    if (singleOrgId) return
     let cancelled = false
     async function load() {
       setLoading(true)
       setError(null)
       try {
-        const page = await listOrganizations({ limit: 100, offset: 0 })
-        if (!cancelled) setItems(page.data)
+        if (isAdmin) {
+          const page = await listOrganizations({
+            limit: 100,
+            offset: 0,
+            archived: showArchived || undefined,
+          })
+          if (!cancelled) setItems(page.data)
+        } else {
+          const settled = await Promise.allSettled(
+            headOf.map((id) => getOrganization(id)),
+          )
+          const loaded = settled
+            .filter(
+              (r): r is PromiseFulfilledResult<Organization> =>
+                r.status === 'fulfilled',
+            )
+            .map((r) => r.value)
+          if (!cancelled) setItems(loaded)
+        }
       } catch (err) {
         if (!cancelled) {
           setError(apiErrorMessage(err, 'Не вдалося завантажити організації'))
@@ -49,7 +75,22 @@ function AdminOrganizationsPage() {
     return () => {
       cancelled = true
     }
-  }, [reload])
+  }, [reload, showArchived, isAdmin, headOf, singleOrgId])
+
+  useEffect(() => {
+    if (!isAdmin) return
+    let cancelled = false
+    void listOrganizationTags()
+      .then((list) => {
+        if (!cancelled) setTagSuggestions(list.map((t) => t.name))
+      })
+      .catch(() => {
+        if (!cancelled) setTagSuggestions([])
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [reload, isAdmin])
 
   useEffect(() => {
     if (!logoFile) {
@@ -79,6 +120,7 @@ function AdminOrganizationsPage() {
         slug: slug.trim(),
         headEmail: headEmail.trim(),
         description: description.trim() || undefined,
+        tags: tags.length > 0 ? tags : undefined,
       })
 
       if (logoFile) {
@@ -98,6 +140,7 @@ function AdminOrganizationsPage() {
       setSlug('')
       setSlugTouched(false)
       setDescription('')
+      setTags([])
       setLogoFile(null)
       setReload((n) => n + 1)
       navigate(`/admin/organizations/${created.id}`)
@@ -108,15 +151,21 @@ function AdminOrganizationsPage() {
     }
   }
 
+  if (singleOrgId) {
+    return <Navigate to={`/admin/organizations/${singleOrgId}`} replace />
+  }
+
   return (
     <section>
-      <h2 className="panel-row__title">Нова організація</h2>
-      <p className="panel-page__lead">
-        Після створення можна одразу додати логотип — він піде в публічну
-        карусель.
-      </p>
+      {isAdmin ? (
+        <>
+          <h2 className="panel-row__title">Нова організація</h2>
+          <p className="panel-page__lead">
+            Після створення можна одразу додати логотип — він піде в публічну
+            карусель.
+          </p>
 
-      <form className="panel-form" onSubmit={(e) => void onCreate(e)}>
+          <form className="panel-form" onSubmit={(e) => void onCreate(e)}>
         <div className="panel-grid">
           <div className="panel-field">
             <label htmlFor="org-name">Назва</label>
@@ -173,6 +222,15 @@ function AdminOrganizationsPage() {
         </div>
 
         <div className="panel-field">
+          <TagInput
+            value={tags}
+            onChange={setTags}
+            disabled={saving}
+            suggestions={tagSuggestions}
+          />
+        </div>
+
+        <div className="panel-field">
           <label htmlFor="org-logo">Логотип (опційно)</label>
           <input
             id="org-logo"
@@ -189,20 +247,40 @@ function AdminOrganizationsPage() {
           ) : null}
         </div>
 
-        <div className="panel-actions">
-          <button type="submit" className="orgs-btn" disabled={saving}>
-            {saving ? 'Створюємо…' : 'Створити організацію'}
-          </button>
-        </div>
-      </form>
+            <div className="panel-actions">
+              <button type="submit" className="orgs-btn" disabled={saving}>
+                {saving ? 'Створюємо…' : 'Створити організацію'}
+              </button>
+            </div>
+          </form>
+        </>
+      ) : null}
 
       {message ? <p className="panel-ok">{message}</p> : null}
       {error ? <p className="panel-error">{error}</p> : null}
 
-      <h2 className="panel-row__title">Каталог</h2>
+      <h2 className="panel-row__title">
+        {isAdmin ? 'Каталог' : 'Мої організації'}
+      </h2>
+      {isAdmin ? (
+        <div className="panel-actions" style={{ marginBottom: '0.75rem' }}>
+          <button
+            type="button"
+            className="orgs-btn"
+            aria-pressed={showArchived}
+            onClick={() => setShowArchived((v) => !v)}
+          >
+            {showArchived ? 'Показати активні' : 'Показати архів'}
+          </button>
+        </div>
+      ) : null}
       {loading ? <p className="panel-row__meta">Завантаження…</p> : null}
       {!loading && items.length === 0 ? (
-        <p className="panel-row__meta">Порожньо — створи організацію вище.</p>
+        <p className="panel-row__meta">
+          {showArchived
+            ? 'Архів порожній.'
+            : 'Порожньо — створи організацію вище.'}
+        </p>
       ) : null}
       <ul className="panel-list">
         {items.map((org) => (
@@ -228,6 +306,8 @@ function AdminOrganizationsPage() {
                   {org.slug}
                   {org.autoPublish ? ' · autoPublish' : ''}
                   {org.logoUrl ? ' · є лого' : ' · без лого'}
+                  {org.archivedAt ? ' · архів' : ''}
+                  {org.tags?.length ? ` · ${org.tags.join(', ')}` : ''}
                 </p>
               </div>
               <div className="panel-row__actions">

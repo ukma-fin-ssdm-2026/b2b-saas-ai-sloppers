@@ -256,4 +256,58 @@ describe('AuthContext', () => {
       'useAuth must be used within AuthProvider',
     )
   })
+
+  it('оновлює globalAdmin і headOf з /auth/me при перезавантаженні сторінки', async () => {
+    sessionStorage.setItem(
+      'community-auth-session',
+      JSON.stringify({
+        username: 'student@ukma.edu.ua',
+        role: 'user',
+        token: 'jwt-token',
+        kind: 'api',
+        globalAdmin: false,
+        headOf: [],
+      }),
+    )
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: new Headers({ 'Content-Type': 'application/json' }),
+        json: async () => ({
+          id: '2',
+          email: 'student@ukma.edu.ua',
+          status: 'ACTIVE',
+          globalAdmin: false,
+          headOf: ['org-7'],
+        }),
+        text: async () => '',
+      }),
+    )
+
+    function AccessProbe() {
+      const { headOf, canAccessAdmin, isGlobalAdmin } = useAuth()
+      return (
+        <div>
+          <span data-testid="headOf">{headOf.join(',')}</span>
+          <span data-testid="canAccess">{canAccessAdmin ? 'yes' : 'no'}</span>
+          <span data-testid="globalAdmin">{isGlobalAdmin ? 'yes' : 'no'}</span>
+        </div>
+      )
+    }
+
+    render(
+      <AuthProvider>
+        <AccessProbe />
+      </AuthProvider>,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByTestId('headOf')).toHaveTextContent('org-7')
+      expect(screen.getByTestId('canAccess')).toHaveTextContent('yes')
+      expect(screen.getByTestId('globalAdmin')).toHaveTextContent('no')
+    })
+  })
 })

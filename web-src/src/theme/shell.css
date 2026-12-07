@@ -1,0 +1,288 @@
+/* Outer stage / corners + rounded inner matte window (window-in-window shell) */
+
+:root {
+  --shell-accent: #a855f7;
+  --shell-accent-rgb: 168, 85, 247;
+  --shell-gutter-x: clamp(18px, 2.4vw, 34px);
+  --shell-gutter-y: clamp(16px, 2vw, 28px);
+  --shell-radius: 30px;
+  --shell-rim: rgba(255, 255, 255, 0.09);
+  --shell-inner-highlight: rgba(255, 255, 255, 0.06);
+  --shell-shadow: rgba(0, 0, 0, 0.65);
+  --app-bg: #0e0c12;
+  --app-bg-edge: #16131b;
+  --app-surface: #141219;
+  --app-text: #f5f4f8;
+  --app-sub: rgba(255, 255, 255, 0.58);
+  --stage-base: #191324;
+  --stage-mid: #7439ad;
+  --stage-high: #c792fa;
+}
+
+.app-shell {
+  position: relative;
+  min-height: 100vh;
+  background: transparent;
+  color: var(--app-text);
+}
+
+/* Fixed viewport backdrop so textured corners stay anchored during scroll */
+.app-stage-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(155deg, var(--app-bg) 0%, var(--app-bg-edge) 100%);
+  transition: background 0.25s ease;
+}
+
+.app-stage-backdrop__mesh {
+  position: absolute;
+  inset: -12%;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+/* Stage style: rich organic glow + folds visible in the outer corners / gutter */
+html[data-shell-accent-style='stage'] .app-stage-backdrop__mesh {
+  opacity: 1;
+  background:
+    radial-gradient(
+      ellipse 48% 42% at 6% 8%,
+      rgba(var(--shell-accent-rgb), 0.55) 0%,
+      rgba(var(--shell-accent-rgb), 0.14) 48%,
+      transparent 76%
+    ),
+    radial-gradient(
+      ellipse 44% 38% at 94% 12%,
+      var(--stage-high) 0%,
+      rgba(var(--shell-accent-rgb), 0.18) 42%,
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 52% 46% at 88% 94%,
+      var(--stage-mid) 0%,
+      rgba(var(--shell-accent-rgb), 0.16) 46%,
+      transparent 76%
+    ),
+    radial-gradient(
+      ellipse 46% 40% at 10% 92%,
+      var(--stage-base) 0%,
+      rgba(var(--shell-accent-rgb), 0.12) 50%,
+      transparent 78%
+    ),
+    linear-gradient(135deg, var(--app-bg) 0%, var(--stage-base) 52%, var(--app-bg-edge) 100%);
+}
+
+html[data-shell-theme='light'][data-shell-accent-style='stage']
+  .app-stage-backdrop__mesh {
+  background:
+    radial-gradient(
+      ellipse 46% 40% at 6% 8%,
+      rgba(var(--shell-accent-rgb), 0.28) 0%,
+      rgba(var(--shell-accent-rgb), 0.08) 50%,
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 44% 38% at 94% 10%,
+      rgba(var(--shell-accent-rgb), 0.22) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 50% 44% at 90% 92%,
+      rgba(var(--shell-accent-rgb), 0.26) 0%,
+      transparent 74%
+    ),
+    radial-gradient(
+      ellipse 44% 38% at 8% 90%,
+      rgba(var(--shell-accent-rgb), 0.18) 0%,
+      transparent 75%
+    ),
+    linear-gradient(145deg, var(--app-bg) 0%, var(--app-bg-edge) 100%);
+}
+
+html[data-shell-theme='accent'][data-shell-accent-style='stage']
+  .app-stage-backdrop__mesh {
+  opacity: 1;
+  background:
+    radial-gradient(
+      ellipse 52% 46% at 10% 10%,
+      var(--stage-high) 0%,
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 54% 48% at 90% 88%,
+      var(--stage-base) 0%,
+      transparent 70%
+    ),
+    linear-gradient(140deg, var(--stage-base) 0%, var(--stage-mid) 55%, var(--app-bg) 100%);
+}
+
+/* Split layout pulls the primary glow along the wider left stage edge */
+html[data-shell-layout='split'][data-shell-accent-style='stage']
+  .app-stage-backdrop__mesh {
+  background:
+    radial-gradient(
+      ellipse 42% 72% at 2% 45%,
+      rgba(var(--shell-accent-rgb), 0.62) 0%,
+      rgba(var(--shell-accent-rgb), 0.2) 45%,
+      transparent 75%
+    ),
+    radial-gradient(
+      ellipse 36% 42% at 96% 88%,
+      rgba(var(--shell-accent-rgb), 0.25) 0%,
+      transparent 72%
+    ),
+    linear-gradient(120deg, var(--stage-base) 0%, var(--app-bg) 42%, var(--app-bg-edge) 100%);
+}
+
+html[data-shell-layout='split'][data-shell-theme='light'][data-shell-accent-style='stage']
+  .app-stage-backdrop__mesh {
+  background:
+    radial-gradient(
+      ellipse 42% 72% at 2% 45%,
+      rgba(var(--shell-accent-rgb), 0.32) 0%,
+      rgba(var(--shell-accent-rgb), 0.1) 48%,
+      transparent 75%
+    ),
+    linear-gradient(120deg, var(--stage-base) 0%, var(--app-bg) 52%, var(--app-bg-edge) 100%);
+}
+
+/* Subtle fine tactile grain on the outer stage */
+.app-stage-backdrop__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 160px 160px;
+}
+
+html[data-shell-theme='light'] .app-stage-backdrop__grain {
+  opacity: 0.03;
+}
+
+html[data-shell-accent-style='none'] .app-stage-backdrop__grain {
+  opacity: 0.02;
+}
+
+/* Outer gutter container around the inner window */
+.app-stage-frame {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  padding: var(--shell-gutter-y) var(--shell-gutter-x);
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-shell-layout='split'] .app-stage-frame {
+  --shell-gutter-y: clamp(16px, 2vw, 26px);
+  padding: var(--shell-gutter-y) clamp(14px, 1.8vw, 24px) var(--shell-gutter-y)
+    clamp(34px, 5.2vw, 72px);
+}
+
+html[data-shell-layout='tilted'] .app-stage-frame {
+  --shell-gutter-y: clamp(22px, 2.8vw, 38px);
+  --shell-gutter-x: clamp(24px, 3.2vw, 44px);
+  padding: var(--shell-gutter-y) var(--shell-gutter-x);
+}
+
+/* Subtle angled architectural backplate behind the straight window in tilted mode */
+.app-stage-tilt-plate {
+  display: none;
+}
+
+html[data-shell-layout='tilted'] .app-stage-tilt-plate {
+  display: block;
+  position: fixed;
+  inset: calc(var(--shell-gutter-y) - 4px) calc(var(--shell-gutter-x) - 4px);
+  z-index: 0;
+  pointer-events: none;
+  border-radius: calc(var(--shell-radius) + 4px);
+  border: 1px solid rgba(var(--shell-accent-rgb), 0.28);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--shell-accent-rgb), 0.16) 0%,
+    rgba(var(--shell-accent-rgb), 0.04) 55%,
+    rgba(var(--shell-accent-rgb), 0.12) 100%
+  );
+  transform: rotate(-0.9deg);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+}
+
+html[data-shell-layout='tilted'][data-shell-accent-style='none']
+  .app-stage-tilt-plate {
+  border-color: var(--shell-rim);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Inner matte app window */
+.app-window {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--shell-gutter-y) * 2);
+  border-radius: var(--shell-radius);
+  background: var(--app-surface);
+  color: var(--app-text);
+  border: 1px solid var(--shell-rim);
+  box-shadow:
+    0 24px 72px var(--shell-shadow),
+    inset 0 1px 0 var(--shell-inner-highlight);
+  overflow: clip;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.25s ease,
+    background-color 0.2s ease;
+}
+
+/* Frame accent style: emphasize the window rim and halo */
+html[data-shell-accent-style='frame'] .app-window {
+  border-color: var(--shell-rim);
+  box-shadow:
+    0 0 0 1px rgba(var(--shell-accent-rgb), 0.32),
+    0 0 40px -8px rgba(var(--shell-accent-rgb), 0.34),
+    0 24px 72px var(--shell-shadow),
+    inset 0 1px 0 rgba(var(--shell-accent-rgb), 0.22);
+}
+
+html[data-shell-theme='light'][data-shell-accent-style='frame'] .app-window {
+  box-shadow:
+    0 0 0 1.5px rgba(var(--shell-accent-rgb), 0.38),
+    0 12px 36px -10px rgba(var(--shell-accent-rgb), 0.22),
+    0 20px 54px var(--shell-shadow);
+}
+
+/* Word / chrome accent style: understated accent on brand & active nav */
+html[data-shell-accent-style='word'] .app-header__brand {
+  color: var(--shell-accent);
+}
+
+html[data-shell-accent-style='word'] .app-header__link--active {
+  color: var(--shell-accent);
+}
+
+/* Mobile fallback: full-bleed without gutter (mobile polish deferred) */
+@media (max-width: 768px) {
+  .app-stage-frame,
+  html[data-shell-layout='split'] .app-stage-frame,
+  html[data-shell-layout='tilted'] .app-stage-frame {
+    padding: 0;
+  }
+
+  .app-stage-tilt-plate {
+    display: none !important;
+  }
+
+  .app-window {
+    min-height: 100vh;
+    border-radius: 0;
+    border: 0;
+    box-shadow: none;
+  }
+}

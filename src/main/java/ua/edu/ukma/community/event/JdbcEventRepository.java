@@ -66,8 +66,8 @@ public class JdbcEventRepository implements EventRepository {
      */
     @Override
     public List<Event> findPublishedBetween(UUID organizationId, OffsetDateTime from, OffsetDateTime to) {
-        // пробіл після «event» — у звичайному рядку, а не відступом текстового блоку: саме так його втратили
-        // в #110. Не String.formatted: SpotBugs вимагає %n у рядку формату (VA_FORMAT_STRING_USES_NEWLINE)
+        // Space after "event" must live in a normal string, not text-block indentation
+        // (lost in #110 → updated_atFROM). Avoid String.formatted: SpotBugs VA_FORMAT_STRING_USES_NEWLINE.
         return jdbc.sql("SELECT " + COLUMNS + " FROM event " + """
                         WHERE status = 'PUBLISHED'
                           AND starts_at >= :from

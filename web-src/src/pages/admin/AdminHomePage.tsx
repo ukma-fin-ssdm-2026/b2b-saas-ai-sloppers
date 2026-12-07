@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { listEvents } from '../../api/events'
 import { listOrganizations } from '../../api/organizations'
 import { useAuth } from '../../auth/AuthContext'
 
 function AdminHomePage() {
-  const { session } = useAuth()
+  const { isGlobalAdmin, headOf } = useAuth()
   const [orgCount, setOrgCount] = useState<number | null>(null)
   const [eventCount, setEventCount] = useState<number | null>(null)
 
   useEffect(() => {
+    if (!isGlobalAdmin) return
     let cancelled = false
     async function load() {
       try {
@@ -32,15 +33,20 @@ function AdminHomePage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [isGlobalAdmin])
+
+  if (!isGlobalAdmin) {
+    if (headOf.length === 1) {
+      return <Navigate to={`/admin/organizations/${headOf[0]}`} replace />
+    }
+    if (headOf.length > 1) {
+      return <Navigate to="/admin/organizations" replace />
+    }
+    return <Navigate to="/" replace />
+  }
 
   return (
     <section>
-      <p className="panel-page__lead">
-        Швидкий стенд для тестових даних. Публічний каталог читає той самий
-        `/api/v1`.
-      </p>
-
       <div className="panel-stats">
         <div className="panel-stat">
           <span className="panel-stat__value">
@@ -55,21 +61,6 @@ function AdminHomePage() {
           <span className="panel-stat__label">подій (публічних)</span>
         </div>
       </div>
-
-      <ol className="panel-steps">
-        <li>
-          Увійди акаунтом Global Admin
-          {session ? ` (${session.username})` : ''}.
-        </li>
-        <li>
-          Створи організацію з логотипом → зʼявиться в каруселі на
-          «Організації».
-        </li>
-        <li>
-          У кабінеті подій додай подію + афішу → зʼявиться на головній
-          «Події».
-        </li>
-      </ol>
 
       <ul className="panel-list">
         <li>

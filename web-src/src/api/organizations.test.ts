@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, listOrganizations } from './organizations'
+import {
+  ApiError,
+  archiveOrganization,
+  listOrganizationTags,
+  listOrganizations,
+} from './organizations'
 import type { OffsetPageOrganization } from '../types/organization'
 
 const emptyPage: OffsetPageOrganization = {
@@ -43,6 +48,16 @@ describe('listOrganizations', () => {
     )
   })
 
+  it('додає tag і archived у рядок запиту', async () => {
+    const fetchMock = mockFetch()
+
+    await listOrganizations({ tag: 'дебати', archived: true })
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      '/api/v1/organizations?tag=%D0%B4%D0%B5%D0%B1%D0%B0%D1%82%D0%B8&archived=true',
+    )
+  })
+
   it('не додає порожній пошуковий запит', async () => {
     const fetchMock = mockFetch()
 
@@ -81,6 +96,8 @@ describe('listOrganizations', () => {
           name: 'Дебатний клуб НаУКМА',
           slug: 'debate-club',
           autoPublish: false,
+          tags: ['дебати'],
+          archivedAt: null,
           createdAt: '2026-03-01T10:00:00+02:00',
           updatedAt: '2026-03-01T10:00:00+02:00',
         },
@@ -90,6 +107,29 @@ describe('listOrganizations', () => {
     mockFetch({ json: async () => page })
 
     await expect(listOrganizations()).resolves.toEqual(page)
+  })
+})
+
+describe('listOrganizationTags / archiveOrganization', () => {
+  it('запитує словник тегів', async () => {
+    const fetchMock = mockFetch({
+      json: async () => [{ name: 'дебати', organizations: 2 }],
+    })
+    await expect(listOrganizationTags()).resolves.toEqual([
+      { name: 'дебати', organizations: 2 },
+    ])
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/v1/organizations/tags')
+  })
+
+  it('архівує організацію POST-ом', async () => {
+    const fetchMock = mockFetch({
+      json: async () => ({ id: 'o1', archivedAt: '2026-12-01T00:00:00Z' }),
+    })
+    await archiveOrganization('o1')
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      '/api/v1/organizations/o1/archive',
+    )
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: 'POST' })
   })
 })
 

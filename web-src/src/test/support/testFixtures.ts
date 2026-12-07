@@ -23,6 +23,7 @@ export function organization(
     description: `Опис ${name}`,
     contactEmail: `${slug}@ukma.edu.ua`,
     instagramHandle: slug.replaceAll('-', '.'),
+    tags: [],
     createdAt,
     updatedAt: createdAt,
   }

@@ -38,12 +38,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Джерела наскрізно через HTTP (профіль inmemory): права голови, повідомлення про помилки. Контекст спільний
  * з іншими наскрізними тестами, тож кожен тест створює власну організацію й унікальний акаунт.
  */
-@SpringBootTest
+@SpringBootTest(properties = "auth.admin-emails=source-flow-admin@ukma.edu.ua")
 @AutoConfigureMockMvc
 @ActiveProfiles("inmemory")
 @Tag("integration")
 @DisplayName("Джерела наскрізно: голова підключає, вимикає й видаляє Instagram-джерело")
 class SourceFlowIntegrationTest {
+
+    /** Must match auth.admin-emails: CurrentUser syncs globalAdmin from the allow-list. */
+    static final String ADMIN_EMAIL = "source-flow-admin@ukma.edu.ua";
 
     @Autowired
     MockMvc mvc;
@@ -71,8 +74,14 @@ class SourceFlowIntegrationTest {
         suffix = UUID.randomUUID().toString().substring(0, 8);
         head = user("head", false);
         headToken = token(head);
-        adminToken = token(user("admin", true));
+        adminToken = token(adminUser());
         otherHeadToken = token(user("other", false));
+    }
+
+    private User adminUser() {
+        OffsetDateTime now = OffsetDateTime.now();
+        return users.findByEmail(ADMIN_EMAIL).orElseGet(() -> users.save(
+                new User(UUID.randomUUID(), ADMIN_EMAIL, "hash", UserStatus.ACTIVE, true, null, now, now)));
     }
 
     private User user(String name, boolean globalAdmin) {

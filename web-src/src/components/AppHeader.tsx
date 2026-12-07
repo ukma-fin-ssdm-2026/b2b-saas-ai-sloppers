@@ -1,10 +1,11 @@
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { confirmLogout } from '../auth/confirmLogout'
+import ThemeSwitcher from './ThemeSwitcher'
 import './AppHeader.css'
 
 function AppHeader() {
-  const { isAuthenticated, logout } = useAuth()
+  const { isAuthenticated, canAccessAdmin, logout } = useAuth()
 
   const onLogout = () => {
     if (confirmLogout()) logout()
@@ -37,14 +38,6 @@ function AppHeader() {
           {isAuthenticated ? (
             <>
               <NavLink
-                to="/profile"
-                className={({ isActive }) =>
-                  `app-header__link${isActive ? ' app-header__link--active' : ''}`
-                }
-              >
-                Профіль
-              </NavLink>
-              <NavLink
                 to="/board"
                 className={({ isActive }) =>
                   `app-header__link${isActive ? ' app-header__link--active' : ''}`
@@ -52,21 +45,23 @@ function AppHeader() {
               >
                 Дошка
               </NavLink>
+              {canAccessAdmin ? (
+                <NavLink
+                  to="/admin"
+                  className={({ isActive }) =>
+                    `app-header__link${isActive ? ' app-header__link--active' : ''}`
+                  }
+                >
+                  Адмін
+                </NavLink>
+              ) : null}
               <NavLink
-                to="/admin"
+                to="/profile"
                 className={({ isActive }) =>
                   `app-header__link${isActive ? ' app-header__link--active' : ''}`
                 }
               >
-                Адмін
-              </NavLink>
-              <NavLink
-                to="/lab"
-                className={({ isActive }) =>
-                  `app-header__link${isActive ? ' app-header__link--active' : ''}`
-                }
-              >
-                Lab
+                Профіль
               </NavLink>
               <button
                 type="button"
@@ -86,6 +81,7 @@ function AppHeader() {
               Вхід
             </NavLink>
           )}
+          <ThemeSwitcher />
         </nav>
       </div>
     </header>

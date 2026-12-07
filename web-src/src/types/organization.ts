@@ -12,8 +12,18 @@ export interface Organization {
   contactEmail?: string
   instagramHandle?: string
   logoUrl?: string
-  /** рейтинг у каталозі й профілі (FR-064); немає у відповідях створення й редагування */
+  /** Lowercase tags, sorted (FR-019); empty when none */
+  tags: string[]
+  /** ISO timestamp when archived; null/undefined = active (FR-015) */
+  archivedAt?: string | null
+  /** Catalog/profile rating (FR-064); absent on create/update responses */
   rating?: RatingSummary
+}
+
+/** Tag dictionary entry for filters (FR-019). */
+export interface TagSummary {
+  name: string
+  organizations: number
 }
 
 export type OffsetPageOrganization = OffsetPage<Organization>
@@ -22,6 +32,10 @@ export interface ListOrganizationsParams {
   offset?: number
   limit?: number
   q?: string
+  /** Single tag filter (FR-019) */
+  tag?: string
+  /** Admin-only archived catalog (FR-015) */
+  archived?: boolean
 }
 
 export interface OrganizationCreateRequest {
@@ -32,6 +46,7 @@ export interface OrganizationCreateRequest {
   description?: string
   instagramHandle?: string
   contactEmail?: string
+  tags?: string[]
 }
 
 export interface OrganizationUpdateRequest {
@@ -41,4 +56,6 @@ export interface OrganizationUpdateRequest {
   instagramHandle?: string
   contactEmail?: string
   autoPublish?: boolean
+  /** Replaces the whole set; omit to leave unchanged; [] clears */
+  tags?: string[]
 }
