@@ -27,6 +27,7 @@ public enum ErrorCode {
     HEAD_NOT_FOUND(HttpStatus.NOT_FOUND),
     COMPLAINT_NOT_FOUND(HttpStatus.NOT_FOUND),
     BANNED_WORD_NOT_FOUND(HttpStatus.NOT_FOUND),
+    SOURCE_NOT_FOUND(HttpStatus.NOT_FOUND),
     ROUTE_NOT_FOUND(HttpStatus.NOT_FOUND),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED),
     SLUG_ALREADY_EXISTS(HttpStatus.CONFLICT),
@@ -47,6 +48,8 @@ public enum ErrorCode {
     ADVERT_NOT_CLOSED(HttpStatus.CONFLICT),
     /** дія недоступна для архівованої організації: нова подія, публікація, підписка (FR-015) */
     ORGANIZATION_ARCHIVED(HttpStatus.CONFLICT),
+    /** цей Instagram-акаунт уже підключено як джерело (FR-021) */
+    SOURCE_ALREADY_EXISTS(HttpStatus.CONFLICT),
     /** обмеження БД, яке перевірка в сервісі не встигла помітити: паралельний запит, другий под (R11) */
     CONFLICT(HttpStatus.CONFLICT),
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),

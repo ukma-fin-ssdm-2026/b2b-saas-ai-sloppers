@@ -6,6 +6,8 @@ import ua.edu.ukma.community.common.error.ApiException;
 import ua.edu.ukma.community.common.error.ErrorCode;
 import ua.edu.ukma.community.common.error.FieldViolation;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -155,10 +157,11 @@ public class RegistrationService {
 
     /** Відкочує лише якщо в БД досі саме цей код: паралельний запит міг уже видати новий. */
     private synchronized void rollBack(PendingDelivery pending) {
-        String issuedHash = pending.saved().verification().codeHash();
+        byte[] issuedHash = hashBytes(pending.saved().verification());
         users.findById(pending.saved().id())
                 .filter(current -> current.verification() != null
-                        && current.verification().codeHash().equals(issuedHash))
+                        // порівняння за сталий час: SpotBugs UNSAFE_HASH_EQUALS; тут це не атака, а звичка
+                        && MessageDigest.isEqual(hashBytes(current.verification()), issuedHash))
                 .ifPresent(current -> {
                     if (pending.newAccount()) {
                         users.deletePending(current.id());
@@ -166,6 +169,10 @@ public class RegistrationService {
                         users.save(current.withVerification(pending.previous(), OffsetDateTime.now(clock)));
                     }
                 });
+    }
+
+    private static byte[] hashBytes(VerificationCode code) {
+        return code.codeHash().getBytes(StandardCharsets.UTF_8);
     }
 
     /** Спільна перевірка коду для підтвердження пошти й скидання пароля: строк, спроби, збіг (FR-003). */

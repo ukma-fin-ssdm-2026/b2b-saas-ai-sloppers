@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static ua.edu.ukma.community.support.TestFixtures.FIXED_CLOCK;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -39,7 +40,7 @@ class ImageServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ImageService(storage);
+        service = new ImageService(storage, new InMemoryStorageCleanupRepository(), FIXED_CLOCK);
     }
 
     @Test
@@ -116,7 +117,8 @@ class ImageServiceTest {
     @Test
     @DisplayName("без налаштувань сховища завантаження дає 503")
     void unavailableStorageFails() {
-        ImageService unconfigured = new ImageService(new UnavailableImageStorage());
+        ImageService unconfigured = new ImageService(new UnavailableImageStorage(),
+                new InMemoryStorageCleanupRepository(), FIXED_CLOCK);
         MockMultipartFile file = new MockMultipartFile("file", "x.png", "image/png", PNG);
 
         assertThatThrownBy(() -> unconfigured.store("f", "logo", file))

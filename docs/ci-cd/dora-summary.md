@@ -221,10 +221,12 @@ gh run view <databaseId> --json jobs   # startedAt / completedAt кожного 
 Налаштування:
 - Surefire `excludedGroups=integration`, Failsafe `groups=integration` ([`pom.xml`](../../pom.xml));
 - job `Integration Tests` у [`ci.yml`](../../.github/workflows/ci.yml) з умовою `github.event_name == 'push'`;
-- Static Analysis запускає лише швидкий набір (`-DskipITs`);
+- Static Analysis спершу запускав лише швидкий набір (`-DskipITs`), тепер обидва (див. «Оновлення» нижче);
 - Testcontainers піднято до 1.21.4: версія 1.21.3 зі Spring Boot 3.5.6 не працює з Docker Engine 29+.
 
 **Компроміс.** Покриття рядків лише швидким набором — 63,9% проти 86,7% з усіма тестами. Поріг `jacoco-check` (50%) виконано, але Sonar бачить менше покриття нового коду, бо інтеграційні тести тепер ідуть тільки на `main`.
+
+**Оновлення (PR #128).** Компроміс не витримав першого ж PR з новими репозиторіями й ендпоінтами: Quality Gate впав на «Coverage on New Code» 64 % (потрібно ≥ 80 %), бо Jdbc-репозиторії й контролери покривають лише інтеграційні тести. Static Analysis тепер запускає й повільний набір (без `-DskipITs`, + ~70 с), а JaCoCo перебудовує звіт після Failsafe (`jacoco-report-with-integration` у `pom.xml`). Job `Integration Tests` у `ci.yml` не змінено: обов'язкові перевірки PR так само не залежать від Docker.
 
 **Тривалість наборів.** Перевірка до злиття: у PR #124 job `Integration Tests` тимчасово вмикався й на гілці PR, щоб переконатися, що Docker і Testcontainers працюють на self-hosted раннерах ([запуск CI 44734662902](https://github.com/ukma-fin-ssdm-2026/b2b-saas-ai-sloppers/actions/runs/44734662902), коміт `1fcd856`).
 

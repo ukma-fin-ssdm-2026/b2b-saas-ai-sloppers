@@ -27,17 +27,21 @@ class RequestIdFilterTest {
         MDC.clear();
     }
 
+    /** «Обробник запиту», що запам'ятовує, який requestId бачив у MDC. */
+    private static final class MdcCapturingServlet extends HttpServlet {
+        private final AtomicReference<String> seen = new AtomicReference<>();
+
+        @Override
+        protected void service(HttpServletRequest req, HttpServletResponse resp) {
+            seen.set(MDC.get(RequestIdFilter.MDC_KEY));
+        }
+    }
+
     /** Проганяє запит через фільтр і повертає requestId, який бачив обробник у MDC. */
     private String filter(MockHttpServletRequest request, MockHttpServletResponse response) throws Exception {
-        AtomicReference<String> seenInMdc = new AtomicReference<>();
-        HttpServlet handler = new HttpServlet() {
-            @Override
-            protected void service(HttpServletRequest req, HttpServletResponse resp) {
-                seenInMdc.set(MDC.get(RequestIdFilter.MDC_KEY));
-            }
-        };
+        MdcCapturingServlet handler = new MdcCapturingServlet();
         filter.doFilter(request, response, new MockFilterChain(handler));
-        return seenInMdc.get();
+        return handler.seen.get();
     }
 
     @Test

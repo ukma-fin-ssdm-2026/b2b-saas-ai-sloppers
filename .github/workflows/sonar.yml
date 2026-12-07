@@ -7,6 +7,9 @@ name: Static Analysis
 #
 # Backend tests run here too (besides ci.yml), because the quality gate checks
 # "Coverage on New Code": without the JaCoCo report Sonar counts new Java code as 0% covered.
+# Both sets run: Jdbc repositories and controllers are covered only by the slow set
+# (@Tag("integration"): Testcontainers PostgreSQL / full Spring context), so with the fast set alone
+# every PR that adds a repository or an endpoint failed the 80% condition.
 # Kept separate from ci.yml so that Sonar and lint problems never affect the required CI checks.
 # Linters are report-only for now: findings are shown in the run summary but never fail the build.
 # To make them blocking:
@@ -34,7 +37,7 @@ jobs:
   analysis:
     name: Static Analysis (Sonar, Checkstyle, SpotBugs, ESLint)
     runs-on: [self-hosted, linux]
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -83,13 +86,18 @@ jobs:
         working-directory: web-src
         run: npm run test:coverage
 
+      # Testcontainers needs a running Docker daemon on the runner (same check as the integration job in ci.yml)
+      - name: Check Docker
+        run: docker info --format 'Docker {{.ServerVersion}}, API {{.ClientInfo.Version}}, {{.OperatingSystem}}'
+
       # One Maven run for everything that needs compiled code:
       #   validate - Checkstyle (bound in pom.xml)
-      #   test     - unit tests + JaCoCo report for Sonar coverage
+      #   test     - fast set (Surefire)
+      #   integration-test / post-integration-test - slow set (Failsafe, Testcontainers) and the JaCoCo
+      #              report with the coverage of both sets for Sonar (see pom.xml)
       #   verify   - SpotBugs with find-sec-bugs (bound in pom.xml)
       #   sonar    - analysis; the plugin passes bytecode and dependency jars itself
       # The jar itself is not needed here, so Spring Boot repackaging is skipped.
-      # -DskipITs: the slow set (Failsafe, Testcontainers) runs in ci.yml on main only; here only the fast set.
       # Only the listed sources are analyzed, so generated/committed artifacts
       # (docs/**, web-src/coverage/**, dist, target, node_modules) stay out of the analysis.
       - name: Lint, test and analyze backend
@@ -98,7 +106,6 @@ jobs:
         run: >
           ./mvnw -B -ntp verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
           -Dspring-boot.repackage.skip
-          -DskipITs
           -Dsonar.host.url=https://sonarcloud.io
           -Dsonar.organization=ukma-fin-ssdm-2026
           -Dsonar.projectKey=ukma-fin-ssdm-2026_b2b-saas-ai-sloppers

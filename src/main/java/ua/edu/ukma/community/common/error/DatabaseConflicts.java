@@ -18,8 +18,8 @@ final class DatabaseConflicts {
 
     /**
      * PostgreSQL називає обмеження в повідомленні: {@code violates unique constraint "organization_slug_key"}.
-     * Розбір розрахований на англійські повідомлення ({@code lc_messages} у Supabase, CNPG і вбудованому
-     * PostgreSQL для тестів); з іншою мовою сервера відповідь буде загальним {@code CONFLICT} — теж 409.
+     * Розбір розрахований на англійські повідомлення ({@code lc_messages} у Supabase, CNPG і контейнері
+     * {@code postgres:17} для тестів); з іншою мовою сервера відповідь буде загальним {@code CONFLICT} — теж 409.
      */
     private static final Pattern CONSTRAINT = Pattern.compile("constraint \"([^\"]+)\"");
     private static final int MAX_CAUSE_DEPTH = 10;
@@ -47,7 +47,10 @@ final class DatabaseConflicts {
             "complaint_once_response_idx", new Conflict(ErrorCode.ALREADY_COMPLAINED, ALREADY_COMPLAINED, List.of()),
             "ban_one_active_idx", new Conflict(ErrorCode.ALREADY_BANNED, "Користувач уже заблокований", List.of()),
             "banned_word_word_key", new Conflict(ErrorCode.BANNED_WORD_EXISTS,
-                    "Це слово вже у списку заборонених", List.of()));
+                    "Це слово вже у списку заборонених", List.of()),
+            "scraper_source_url_key", new Conflict(ErrorCode.SOURCE_ALREADY_EXISTS,
+                    "Цей Instagram-акаунт уже підключено як джерело",
+                    List.of(new FieldViolation("account", "Акаунт уже підключено", null))));
 
     private DatabaseConflicts() {
     }

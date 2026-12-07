@@ -2,6 +2,7 @@ package ua.edu.ukma.community.organization;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * через словник {@code tag}, архівування й атомарність збереження. Раніше цей SQL не виконувався
  * в жодному тесті (див. DORA, план покращень, п. 7).
  */
+@Tag("integration")
 @DisplayName("JdbcOrganizationRepository на PostgreSQL")
 class JdbcOrganizationRepositoryTest {
 

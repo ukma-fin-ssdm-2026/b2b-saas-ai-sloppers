@@ -12,11 +12,14 @@ public class UnavailableImageStorage implements ImageStorage {
                 "Сховище файлів не налаштоване: задайте SUPABASE_URL і SUPABASE_SECRET_KEY");
     }
 
+    /** Без сховища нічого й не завантажувалося, тож і видаляти нічого. */
     @Override
-    public void deleteQuietly(String publicUrl) {
+    public boolean deleteQuietly(String publicUrl) {
+        return true;
     }
 
     @Override
-    public void deleteFolderQuietly(String folder) {
+    public boolean deleteFolderQuietly(String folder) {
+        return true;
     }
 }

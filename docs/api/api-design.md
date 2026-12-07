@@ -123,6 +123,26 @@
 | POST | `/moderation/banned-words` | Global Admin | 201 | 400, 401, 403, 409 |
 | DELETE | `/moderation/banned-words/{wordId}` | Global Admin | 204 | 401, 403, 404 |
 
+### Ресурс Sources (джерела подій)
+
+- **Кінцеві точки:** `/organizations/{organizationId}/sources`; FR-021, FR-022, FR-028
+- **Атрибути:** `id`, `organizationId`, `type` (`INSTAGRAM`), `handle` (ім'я акаунта без `@`), `url` (канонічне посилання на профіль), `enabled`, `lastRunAt`, `lastRunStatus` (`SUCCESS` | `FAILED`, `null` — ще не запускався), `lastError` (лише для `FAILED`, ≤ 500), `createdAt`, `updatedAt`
+- **Правила:**
+    * керують лише голови цієї організації; Global Admin без ролі голови — `403`, як і для подій організації
+    * `account` приймає `ukma.debate`, `@ukma.debate` або посилання на профіль (зокрема з `?igsh=…`); посилання не на Instagram, на допис (`/p/…`, `/reel/…`) чи невалідний username — `400 VALIDATION_ERROR` з полем `account` і поясненням; `type`, крім `INSTAGRAM`, — `400` з полем `type` (FR-067)
+    * той самий акаунт удруге, навіть до іншої організації, — `409 SOURCE_ALREADY_EXISTS`
+    * до архівованої організації нове джерело не підключити (`409 ORGANIZATION_ARCHIVED`)
+    * вимкнене джерело воркер не опитує; видалення джерела лишає зібрані з нього події
+    * джерело іншої організації за шляхом цієї — `404 SOURCE_NOT_FOUND`
+    * чи акаунт професійний і відкритий, видно лише під час збору: тоді `lastRunStatus = FAILED` з поясненням у `lastError`
+
+| Метод | Шлях | Хто може | Успіх | Помилки |
+|---|---|---|---|---|
+| GET | `/organizations/{organizationId}/sources` | голова | 200 | 400, 401, 403, 404 |
+| POST | `/organizations/{organizationId}/sources` | голова | 201 + `Location` | 400, 401, 403, 404, 409 |
+| PATCH | `/organizations/{organizationId}/sources/{sourceId}` | голова | 200 | 400, 401, 403, 404 |
+| DELETE | `/organizations/{organizationId}/sources/{sourceId}` | голова | 204 | 400, 401, 403, 404 |
+
 
 
 ### Обробка помилок
@@ -170,6 +190,7 @@
 | `REPLY_NOT_FOUND` | 404 | відгуку з таким `id` на це оголошення немає |
 | `COMPLAINT_NOT_FOUND` | 404 | скарги з таким `id` немає |
 | `BANNED_WORD_NOT_FOUND` | 404 | слова з таким `id` у списку автофільтра немає |
+| `SOURCE_NOT_FOUND` | 404 | джерела з таким `id` в цій організації немає |
 | `ROUTE_NOT_FOUND` | 404 | такої кінцевої точки немає |
 | `METHOD_NOT_ALLOWED` | 405 | метод не підтримується ресурсом |
 | `SLUG_ALREADY_EXISTS` | 409 | slug організації зайнятий |
@@ -186,6 +207,7 @@
 | `ALREADY_RATED` | 409 | учасник уже оцінив автора за це оголошення (FR-061) |
 | `ADVERT_NOT_CLOSED` | 409 | оцінити автора можна лише після закриття оголошення (FR-061) |
 | `ORGANIZATION_ARCHIVED` | 409 | організація в архіві: нові події, публікація й підписка недоступні (FR-015) |
+| `SOURCE_ALREADY_EXISTS` | 409 | цей Instagram-акаунт уже підключено як джерело (FR-021) |
 | `CONFLICT` | 409 | дані щойно змінив інший запит, і обмеження БД не пропустило зміну; оновіть дані й повторіть |
 | `TOO_MANY_REQUESTS` | 429 | новий код можна запросити не частіше ніж раз на хвилину; ліміт оголошень чи відгуків вичерпано (FR-059) |
 | `PAYLOAD_TOO_LARGE` | 413 | файл картинки більший за 5 МБ |

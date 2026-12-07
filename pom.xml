@@ -157,6 +157,16 @@
                             <goal>report</goal>
                         </goals>
                     </execution>
+                    <!-- Failsafe пише в той самий target/jacoco.exec (argLine з агентом), тож після
+                         інтеграційних тестів звіт перебудовується вже з їхнім покриттям: Jdbc-репозиторії
+                         й контролери перевіряють лише вони. Sonar читає саме цей звіт (sonar.yml). -->
+                    <execution>
+                        <id>jacoco-report-with-integration</id>
+                        <phase>post-integration-test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
                     <!-- тимчасовий поріг на тестовий період; піднімати разом із кількістю тестів -->
                     <execution>
                         <id>jacoco-check</id>

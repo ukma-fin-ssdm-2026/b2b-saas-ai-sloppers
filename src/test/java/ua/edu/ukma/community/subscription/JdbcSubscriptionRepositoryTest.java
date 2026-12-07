@@ -2,6 +2,7 @@ package ua.edu.ukma.community.subscription;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Підписки на анонси організацій на справжньому PostgreSQL: ідемпотентність, відбір адрес, каскади. */
+@Tag("integration")
 @DisplayName("JdbcSubscriptionRepository на PostgreSQL")
 class JdbcSubscriptionRepositoryTest {
 

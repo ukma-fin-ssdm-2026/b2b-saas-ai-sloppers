@@ -10,7 +10,18 @@ public interface ImageStorage {
      */
     String upload(String key, byte[] data, String contentType);
 
-    void deleteQuietly(String publicUrl);
+    /**
+     * Видаляє файл, не кидаючи винятків.
+     *
+     * @return {@code true}, якщо файлу більше немає (зокрема URL не з цього сховища чи {@code null});
+     *         {@code false} — видалити не вдалося, варто повторити (R7)
+     */
+    boolean deleteQuietly(String publicUrl);
 
-    void deleteFolderQuietly(String folder);
+    /**
+     * Видаляє всі файли папки, не кидаючи винятків.
+     *
+     * @return {@code true}, якщо прибрано все; {@code false} — частина файлів лишилася, варто повторити (R7)
+     */
+    boolean deleteFolderQuietly(String folder);
 }

@@ -2,12 +2,16 @@ package ua.edu.ukma.community.event;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import ua.edu.ukma.community.organization.JdbcOrganizationRepository;
 import ua.edu.ukma.community.organization.Organization;
+import ua.edu.ukma.community.scraper.JdbcSourceRepository;
+import ua.edu.ukma.community.scraper.ScraperSource;
+import ua.edu.ukma.community.scraper.SourceType;
 import ua.edu.ukma.community.support.MutableClock;
 import ua.edu.ukma.community.support.TestDatabase;
 import ua.edu.ukma.community.support.TestFixtures;
@@ -26,6 +30,7 @@ import static ua.edu.ukma.community.support.TestFixtures.SOURCE_ID;
  * понад 6 діб віддавав 500, хоча CI був зелений (DORA, план покращень, п. 7). Тепер кожен запит, зокрема
  * дайджест з усіма комбінаціями {@code null}-фільтрів, виконується на справжній базі.
  */
+@Tag("integration")
 @DisplayName("JdbcEventRepository на PostgreSQL")
 class JdbcEventRepositoryTest {
 
@@ -45,6 +50,9 @@ class JdbcEventRepositoryTest {
         events = new JdbcEventRepository(jdbc, clock);
         orgId = organization("debate-club");
         otherOrgId = organization("coding-club");
+        // event.source_id — зовнішній ключ на scraper_source (V11), тож пости скрейпера мають реальне джерело
+        new JdbcSourceRepository(jdbc, clock).save(new ScraperSource(SOURCE_ID, orgId, SourceType.INSTAGRAM,
+                "https://www.instagram.com/debate.club/", true, null, null, null, now(), now()));
     }
 
     private UUID organization(String slug) {

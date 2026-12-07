@@ -5,9 +5,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.multipart.MultipartFile;
-import ua.edu.ukma.community.common.error.ApiException;
 import ua.edu.ukma.community.config.AsyncConfig;
 import ua.edu.ukma.community.storage.ImageService;
+import ua.edu.ukma.community.storage.ImageSwap;
 
 import java.util.UUID;
 
@@ -23,28 +23,30 @@ public class OrganizationLogoService {
         this.images = images;
     }
 
+    /**
+     * Файл спершу в сховище, потім посилання в БД. Якщо запис у БД не вдався з будь-якої причини (організацію
+     * видалили, БД недоступна), щойно завантажений файл прибирається (R7). Видаляється той попередній файл,
+     * який справді замінено, а не прочитаний до завантаження: паралельне завантаження не лишить сироти.
+     */
     public Organization upload(UUID organizationId, MultipartFile file) {
-        Organization current = organizations.get(organizationId);
+        organizations.get(organizationId);
         String url = images.store(folder(organizationId), "logo", file);
-        Organization updated;
+        ImageSwap<Organization> swap;
         try {
-            updated = organizations.changeLogo(organizationId, url);
-        } catch (ApiException e) {
-            // організацію видалили, поки вантажився файл: прибираємо щойно завантажене
+            swap = organizations.swapLogo(organizationId, url);
+        } catch (RuntimeException e) {
             images.deleteQuietly(url);
             throw e;
         }
-        images.deleteQuietly(current.logoUrl());
-        return updated;
+        images.deleteQuietly(swap.previousUrl());
+        return swap.updated();
     }
 
     public void delete(UUID organizationId) {
-        Organization current = organizations.get(organizationId);
-        if (current.logoUrl() == null) {
+        if (organizations.get(organizationId).logoUrl() == null) {
             return;
         }
-        organizations.changeLogo(organizationId, null);
-        images.deleteQuietly(current.logoUrl());
+        images.deleteQuietly(organizations.swapLogo(organizationId, null).previousUrl());
     }
 
     /**

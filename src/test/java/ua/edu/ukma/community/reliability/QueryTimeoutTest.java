@@ -1,6 +1,7 @@
 package ua.edu.ukma.community.reliability;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.jdbc.JdbcClientAutoConfiguration;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * {@code application.properties} на тих бінах, якими користуються репозиторії ({@link JdbcClient} поверх
  * автоналаштованого {@link JdbcTemplate}), і справжній PostgreSQL, який скасовує запит.
  */
+@Tag("integration")
 @DisplayName("R8: тайм-аут SQL-запитів")
 class QueryTimeoutTest {
 

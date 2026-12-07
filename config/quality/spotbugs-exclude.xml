@@ -42,10 +42,57 @@
             <Class name="ua.edu.ukma.community.auth.MailCodeSender"/>
             <Class name="ua.edu.ukma.community.storage.SupabaseImageStorage"/>
             <Class name="ua.edu.ukma.community.storage.SupabaseStorageHealthIndicator"/>
-            <Class name="ua.edu.ukma.community.subscription.SubscriptionService"/>
+            <Class name="ua.edu.ukma.community.storage.ImageService"/>
+            <Class name="ua.edu.ukma.community.subscription.AnnouncementService"/>
             <Class name="ua.edu.ukma.community.subscription.LogEventAnnouncementMailer"/>
             <Class name="ua.edu.ukma.community.config.AsyncConfig"/>
             <Class name="ua.edu.ukma.community.moderation.ModerationService"/>
+            <Class name="ua.edu.ukma.community.common.error.GlobalExceptionHandler"/>
+        </Or>
+    </Match>
+
+    <!--
+      RequestIdFilter повертає X-Request-Id із запиту в заголовок відповіді, але лише після перевірки
+      регулярним виразом [A-Za-z0-9._-]{8,64}: переносів рядка, з яких складається HTTP response splitting,
+      там бути не може. Небезпечний id замінюється згенерованим (R4, RequestIdFilterTest).
+    -->
+    <Match>
+        <Class name="ua.edu.ukma.community.common.RequestIdFilter"/>
+        <Bug pattern="HTTP_RESPONSE_SPLITTING,HRS_REQUEST_PARAMETER_TO_HTTP_HEADER"/>
+    </Match>
+
+    <!--
+      ApiException успадковує Serializable від Throwable, але виняток живе в межах одного запиту й ніколи
+      не серіалізується. details містить FieldViolation з довільним providedValue, тож зробити його
+      серіалізовним не можна, а transient дає інше попередження (не відновлюється після десеріалізації).
+    -->
+    <Match>
+        <Class name="ua.edu.ukma.community.common.error.ApiException"/>
+        <Bug pattern="SE_BAD_FIELD,SE_TRANSIENT_FIELD_NOT_RESTORED"/>
+    </Match>
+
+    <!--
+      Джитер між повторами завантаження (бонус 1 Лаб 9) має лише розвести повтори різних запитів у часі.
+      Передбачуваність тут нічого не дає нападнику, тож SecureRandom був би зайвою ціною.
+    -->
+    <Match>
+        <Class name="ua.edu.ukma.community.storage.SupabaseImageStorage$RetrySeams"/>
+        <Bug pattern="PREDICTABLE_RANDOM"/>
+    </Match>
+
+    <!--
+      Тестова інфраструктура. TestDatabase свідомо віддає один спільний DataSource на весь прогін
+      (MS_EXPOSE_REP), а migrate виконує вміст файлів міграцій із репозиторію, тобто довірений SQL,
+      склеєний не з введення користувача.
+    -->
+    <Match>
+        <Class name="ua.edu.ukma.community.support.TestDatabase"/>
+        <Or>
+            <Bug pattern="MS_EXPOSE_REP"/>
+            <And>
+                <Method name="migrate"/>
+                <Bug pattern="SQL_INJECTION_JDBC,SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE"/>
+            </And>
         </Or>
     </Match>
 
