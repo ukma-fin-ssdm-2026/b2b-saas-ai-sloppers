@@ -12,6 +12,7 @@ import {
 } from '../../api/adverts'
 import { errorMessage } from '../../api/errorMessage'
 import AdvertAuthorRating from '../../components/AdvertAuthorRating'
+import ComplaintMenu from '../../components/ComplaintMenu'
 import type { Advert, AdvertReply } from '../../types/advert'
 import {
   ADVERT_STATUS_LABELS,
@@ -119,15 +120,23 @@ function AdvertDetailPage() {
         <Link to="/board">Дошка</Link> · {ADVERT_TYPE_LABELS[advert.type]}
       </p>
       <h2 className="board-section-title">{advert.title}</h2>
-      <div className="board-card__top">
-        <span className="panel-badge">
-          {ADVERT_STATUS_LABELS[advert.status]}
-        </span>
-        {advert.own ? <span className="panel-badge">Ваше</span> : null}
-        {advert.myReplyStatus ? (
+      <div
+        className="board-card__top"
+        style={{ justifyContent: 'space-between', alignItems: 'center' }}
+      >
+        <div>
           <span className="panel-badge">
-            {REPLY_STATUS_LABELS[advert.myReplyStatus]}
+            {ADVERT_STATUS_LABELS[advert.status]}
           </span>
+          {advert.own ? <span className="panel-badge">Ваше</span> : null}
+          {advert.myReplyStatus ? (
+            <span className="panel-badge">
+              {REPLY_STATUS_LABELS[advert.myReplyStatus]}
+            </span>
+          ) : null}
+        </div>
+        {!advert.own ? (
+          <ComplaintMenu targetType="ADVERT" targetId={advert.id} />
         ) : null}
       </div>
       <p className="board-card__meta">
@@ -240,34 +249,37 @@ function AdvertDetailPage() {
                       {reply.message ? ` · ${reply.message}` : ''}
                     </p>
                   </div>
-                  {reply.status === 'PENDING' ? (
-                    <div className="panel-row__actions">
-                      <button
-                        type="button"
-                        className="orgs-btn"
-                        disabled={busy}
-                        onClick={() =>
-                          void run(async () => {
-                            await confirmAdvertReply(advertId, reply.id)
-                          }, 'Відгук підтверджено')
-                        }
-                      >
-                        Підтвердити
-                      </button>
-                      <button
-                        type="button"
-                        className="orgs-btn"
-                        disabled={busy}
-                        onClick={() =>
-                          void run(async () => {
-                            await rejectAdvertReply(advertId, reply.id)
-                          }, 'Відгук відхилено')
-                        }
-                      >
-                        Відхилити
-                      </button>
-                    </div>
-                  ) : null}
+                  <div className="panel-row__actions">
+                    {reply.status === 'PENDING' ? (
+                      <>
+                        <button
+                          type="button"
+                          className="orgs-btn"
+                          disabled={busy}
+                          onClick={() =>
+                            void run(async () => {
+                              await confirmAdvertReply(advertId, reply.id)
+                            }, 'Відгук підтверджено')
+                          }
+                        >
+                          Підтвердити
+                        </button>
+                        <button
+                          type="button"
+                          className="orgs-btn"
+                          disabled={busy}
+                          onClick={() =>
+                            void run(async () => {
+                              await rejectAdvertReply(advertId, reply.id)
+                            }, 'Відгук відхилено')
+                          }
+                        >
+                          Відхилити
+                        </button>
+                      </>
+                    ) : null}
+                    <ComplaintMenu targetType="REPLY" targetId={reply.id} />
+                  </div>
                 </li>
               ))}
             </ul>

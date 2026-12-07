@@ -5,7 +5,7 @@ import ThemeSwitcher from './ThemeSwitcher'
 import './AppHeader.css'
 
 function AppHeader() {
-  const { isAuthenticated, logout } = useAuth()
+  const { isAuthenticated, canAccessAdmin, logout } = useAuth()
 
   const onLogout = () => {
     if (confirmLogout()) logout()
@@ -45,14 +45,16 @@ function AppHeader() {
               >
                 Дошка
               </NavLink>
-              <NavLink
-                to="/admin"
-                className={({ isActive }) =>
-                  `app-header__link${isActive ? ' app-header__link--active' : ''}`
-                }
-              >
-                Адмін
-              </NavLink>
+              {canAccessAdmin ? (
+                <NavLink
+                  to="/admin"
+                  className={({ isActive }) =>
+                    `app-header__link${isActive ? ' app-header__link--active' : ''}`
+                  }
+                >
+                  Адмін
+                </NavLink>
+              ) : null}
               <NavLink
                 to="/profile"
                 className={({ isActive }) =>

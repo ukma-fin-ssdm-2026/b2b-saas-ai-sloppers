@@ -5,23 +5,34 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Organization } from '../../types/organization'
 import AdminOrganizationDetailPage from './AdminOrganizationDetailPage'
 
+const authState = {
+  session: {
+    username: 'admin@ukma.edu.ua',
+    role: 'admin' as const,
+    token: 'tok',
+    kind: 'api' as const,
+    globalAdmin: true,
+    headOf: [] as string[],
+  },
+  isAuthenticated: true,
+  isGlobalAdmin: true,
+  headOf: [] as string[],
+  canAccessAdmin: true,
+  login: vi.fn(),
+  logout: vi.fn(),
+  setSessionFromOutside: vi.fn(),
+}
+
 vi.mock('../../auth/AuthContext', () => ({
-  useAuth: () => ({
-    session: {
-      username: 'admin@ukma.edu.ua',
-      role: 'admin',
-      token: 'tok',
-      kind: 'api',
-    },
-    isAuthenticated: true,
-    login: vi.fn(),
-    logout: vi.fn(),
-    setSessionFromOutside: vi.fn(),
-  }),
+  useAuth: () => authState,
 }))
 
 vi.mock('../../components/OrganizationHeadsPanel', () => ({
   default: () => <div data-testid="heads-panel" />,
+}))
+
+vi.mock('../../components/OrganizationSourcesPanel', () => ({
+  default: () => <div data-testid="sources-panel" />,
 }))
 
 vi.mock('../../api/organizations', async () => {
@@ -85,6 +96,8 @@ afterEach(() => {
   cleanup()
   vi.resetAllMocks()
   vi.unstubAllGlobals()
+  authState.isGlobalAdmin = true
+  authState.headOf = []
 })
 
 describe('AdminOrganizationDetailPage', () => {
@@ -158,5 +171,24 @@ describe('AdminOrganizationDetailPage', () => {
 
     expect(await screen.findByText('Не вдалося завантажити')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '← Назад' })).toBeInTheDocument()
+  })
+
+  it('hides delete and archive buttons for organization head and shows sources panel', async () => {
+    authState.isGlobalAdmin = false
+    authState.headOf = ['org-1']
+    vi.mocked(api.getOrganization).mockResolvedValue(org())
+    vi.mocked(api.listOrganizationTags).mockResolvedValue([])
+
+    renderPage('org-1')
+
+    expect(await screen.findByDisplayValue('FIDo')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Зберегти' })).toBeInTheDocument()
+    expect(screen.getByTestId('sources-panel')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Видалити' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'В архів' }),
+    ).not.toBeInTheDocument()
   })
 })

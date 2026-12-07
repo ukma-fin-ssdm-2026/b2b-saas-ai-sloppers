@@ -52,8 +52,30 @@ describe('AppHeader', () => {
 
     expect(screen.getByRole('link', { name: 'Дошка' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Профіль' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Адмін' })).not.toBeInTheDocument()
     expect(screen.getByTestId('theme-switcher')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Вийти' }))
     expect(screen.getByRole('link', { name: 'Вхід' })).toBeInTheDocument()
+  })
+
+  it('shows Admin link for organization head and Global Admin', () => {
+    writeSession({
+      username: 'head@ukma.edu.ua',
+      role: 'user',
+      token: 'jwt',
+      kind: 'api',
+      globalAdmin: false,
+      headOf: ['org-1'],
+    })
+
+    render(
+      <AuthProvider>
+        <MemoryRouter>
+          <AppHeader />
+        </MemoryRouter>
+      </AuthProvider>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Адмін' })).toBeInTheDocument()
   })
 })

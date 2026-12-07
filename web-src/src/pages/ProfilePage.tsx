@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { meApi, updateProfileApi } from '../api/auth'
 import { readSession } from '../auth/session'
+import AppearanceSettings from '../components/AppearanceSettings'
 import { apiErrorMessage } from '../utils/apiErrorMessage'
 import './OrganizationsPage.css'
 import './panel.css'
@@ -111,6 +112,8 @@ function ProfilePage() {
             </button>
           </div>
         </form>
+
+        <AppearanceSettings />
       </div>
     </main>
   )

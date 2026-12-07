@@ -1,29 +1,37 @@
-import { THEME_IDS, THEME_LABELS, type ThemeId } from '../theme/themes'
-import { useTheme } from '../theme/ThemeContext'
+import { useAppearance } from '../theme/ThemeContext'
 import './ThemeSwitcher.css'
 
 function ThemeSwitcher() {
-  const { theme, setTheme } = useTheme()
+  const { appearance, setTheme } = useAppearance()
+  const isLight = appearance.theme === 'light'
+  const isDark = appearance.theme === 'dark'
 
   return (
     <div
       className="theme-switcher"
       role="group"
-      aria-label="Тема оформлення"
+      aria-label="Швидкий перемикач теми"
     >
-      {THEME_IDS.map((id) => (
-        <button
-          key={id}
-          type="button"
-          className={`theme-switcher__swatch theme-switcher__swatch--${id}${
-            theme === id ? ' theme-switcher__swatch--active' : ''
-          }`}
-          aria-label={THEME_LABELS[id]}
-          aria-pressed={theme === id}
-          title={THEME_LABELS[id]}
-          onClick={() => setTheme(id as ThemeId)}
-        />
-      ))}
+      <button
+        type="button"
+        className={`theme-switcher__swatch theme-switcher__swatch--dark${
+          isDark ? ' theme-switcher__swatch--active' : ''
+        }`}
+        aria-label="Темна тема"
+        aria-pressed={isDark}
+        title="Темна тема"
+        onClick={() => setTheme('dark')}
+      />
+      <button
+        type="button"
+        className={`theme-switcher__swatch theme-switcher__swatch--light${
+          isLight ? ' theme-switcher__swatch--active' : ''
+        }`}
+        aria-label="Світла тема"
+        aria-pressed={isLight}
+        title="Світла тема"
+        onClick={() => setTheme('light')}
+      />
     </div>
   )
 }

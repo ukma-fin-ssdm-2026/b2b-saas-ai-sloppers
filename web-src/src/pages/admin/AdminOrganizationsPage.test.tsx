@@ -17,19 +17,26 @@ vi.mock('react-router-dom', async () => {
   }
 })
 
+const authState = {
+  session: {
+    username: 'admin@ukma.edu.ua',
+    role: 'admin' as const,
+    token: 'tok',
+    kind: 'api' as const,
+    globalAdmin: true,
+    headOf: [] as string[],
+  },
+  isAuthenticated: true,
+  isGlobalAdmin: true,
+  headOf: [] as string[],
+  canAccessAdmin: true,
+  login: vi.fn(),
+  logout: vi.fn(),
+  setSessionFromOutside: vi.fn(),
+}
+
 vi.mock('../../auth/AuthContext', () => ({
-  useAuth: () => ({
-    session: {
-      username: 'admin@ukma.edu.ua',
-      role: 'admin',
-      token: 'tok',
-      kind: 'api',
-    },
-    isAuthenticated: true,
-    login: vi.fn(),
-    logout: vi.fn(),
-    setSessionFromOutside: vi.fn(),
-  }),
+  useAuth: () => authState,
 }))
 
 vi.mock('../../api/organizations', async () => {
@@ -39,6 +46,7 @@ vi.mock('../../api/organizations', async () => {
   return {
     ...actual,
     listOrganizations: vi.fn(),
+    getOrganization: vi.fn(),
     listOrganizationTags: vi.fn(),
     createOrganization: vi.fn(),
     uploadOrganizationLogo: vi.fn(),
@@ -71,6 +79,8 @@ function renderPage() {
 afterEach(() => {
   cleanup()
   vi.resetAllMocks()
+  authState.isGlobalAdmin = true
+  authState.headOf = []
 })
 
 describe('AdminOrganizationsPage', () => {
@@ -157,5 +167,25 @@ describe('AdminOrganizationsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Створити організацію' }))
 
     expect(await screen.findByText('Створення не вдалося')).toBeInTheDocument()
+  })
+
+  it('shows only headOf organizations without create form for organization head', async () => {
+    authState.isGlobalAdmin = false
+    authState.headOf = ['org-1', 'org-2']
+    vi.mocked(api.getOrganization)
+      .mockResolvedValueOnce(org({ id: 'org-1', name: 'FIDo' }))
+      .mockResolvedValueOnce(org({ id: 'org-2', name: 'Debate' }))
+
+    renderPage()
+
+    expect(await screen.findByText('FIDo')).toBeInTheDocument()
+    expect(screen.getByText('Debate')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Створити організацію' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Показати архів' }),
+    ).not.toBeInTheDocument()
+    expect(api.listOrganizations).not.toHaveBeenCalled()
   })
 })

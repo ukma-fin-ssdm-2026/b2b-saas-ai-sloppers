@@ -12,6 +12,7 @@ import {
   ADVERT_TYPE_LABELS,
   REPLY_STATUS_LABELS,
 } from '../../types/advert'
+import { formatRating } from '../../utils/rating'
 import '../OrganizationsPage.css'
 import '../panel.css'
 import './board.css'
@@ -120,7 +121,8 @@ function BoardListPage({ scope }: Props) {
               </div>
               <h2 className="board-card__title">{advert.title}</h2>
               <p className="board-card__meta">
-                {advert.authorName ?? 'Без імені'} · {advert.slots} місць · до{' '}
+                {advert.authorName ?? 'Без імені'} ·{' '}
+                {formatRating(advert.authorRating)} · {advert.slots} місць · до{' '}
                 {formatDeadline(advert.deadline)}
               </p>
               <p className="board-card__desc">{advert.description}</p>

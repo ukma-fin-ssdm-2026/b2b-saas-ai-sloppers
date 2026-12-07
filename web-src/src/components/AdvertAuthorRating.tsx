@@ -45,11 +45,11 @@ function AdvertAuthorRating({ advert, onRated }: Props) {
     <section className="org-rating" aria-label="Рейтинг автора">
       <p className="org-rating__summary">
         Автор: {formatRating(advert.authorRating)}
-        {advert.myRating != null ? ` · ваша оцінка ${advert.myRating}` : ''}
+        {advert.myRating != null ? ` · Ви оцінили: ${advert.myRating}` : ''}
       </p>
       {canRate ? (
         <div className="org-rating__mine">
-          <span className="org-rating__label">Оцінити автора:</span>
+          <span className="org-rating__label">Оцініть автора:</span>
           <div className="org-rating__stars" role="group" aria-label="Оцінка 1–5">
             {RATING_SCORES.map((score) => (
               <button

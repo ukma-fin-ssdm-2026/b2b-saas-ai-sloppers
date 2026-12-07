@@ -2,8 +2,8 @@
   color-scheme: dark;
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
-  color: var(--theme-fg, #f2f2f2);
-  background: var(--theme-bg, #0a0a0a);
+  color: var(--app-text, #f5f4f8);
+  background: var(--app-bg, #0e0c12);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -17,7 +17,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--theme-bg, #0a0a0a);
+  background: var(--app-bg, #0e0c12);
 }
 
 #root {

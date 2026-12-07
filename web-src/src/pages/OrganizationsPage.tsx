@@ -10,6 +10,7 @@ import CircularCarousel, {
   type CircularCarouselItem,
 } from '../components/CircularCarousel'
 import { useTheme } from '../theme/ThemeContext'
+import { paletteOf } from '../theme/appearance'
 import type { Organization, TagSummary } from '../types/organization'
 import { compareOrgNames } from '../utils/orgSort'
 import { formatRating } from '../utils/rating'
@@ -74,7 +75,7 @@ function OrganizationsPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const selectedTag = searchParams.get('tag') ?? ''
-  const { theme } = useTheme()
+  const { appearance } = useTheme()
   const [searchInput, setSearchInput] = useState('')
   const [query, setQuery] = useState('')
   const [organizations, setOrganizations] = useState<Organization[]>([])
@@ -88,7 +89,11 @@ function OrganizationsPage() {
   const requestIdRef = useRef(0)
   const carouselRef = useRef<CircularCarouselHandle>(null)
 
-  const fadeColor = theme === 'white' ? '#f4f2ee' : '#0a0a0a'
+  const fadeColor = paletteOf(
+    appearance.theme,
+    appearance.accent,
+    appearance.accentStyle,
+  ).appSurface
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {

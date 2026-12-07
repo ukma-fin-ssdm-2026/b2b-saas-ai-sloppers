@@ -3,26 +3,28 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-const cssPath = join(dirname(fileURLToPath(import.meta.url)), 'themes.css')
-const css = readFileSync(cssPath, 'utf8')
+const dir = dirname(fileURLToPath(import.meta.url))
+const shellCss = readFileSync(join(dir, 'shell.css'), 'utf8')
+const themesCss = readFileSync(join(dir, 'themes.css'), 'utf8')
 
-describe('themes.css grainient contrast', () => {
-  it('uses mix-blend-mode difference for grainient text', () => {
-    expect(css).toMatch(/mix-blend-mode:\s*difference/)
-    expect(css).toContain("html[data-theme='grainient']")
-    expect(css).toContain("html[data-theme='grainient-teal']")
-    expect(css).toContain("html[data-theme='grainient-mono']")
+describe('shell.css and themes.css window-in-window tokens', () => {
+  it('defines stage backdrop, gutter frame, and rounded inner window', () => {
+    expect(shellCss).toContain('.app-stage-backdrop')
+    expect(shellCss).toContain('.app-stage-frame')
+    expect(shellCss).toContain('.app-window')
+    expect(shellCss).toMatch(/border-radius:\s*var\(--shell-radius\)/)
+    expect(shellCss).toContain("html[data-shell-accent-style='stage']")
+    expect(shellCss).toContain("html[data-shell-layout='split']")
+    expect(shellCss).toContain("html[data-shell-layout='tilted']")
   })
 
-  it('keeps app-theme-bg behind content without shell z-index isolation', () => {
-    expect(css).toMatch(/\.app-theme-bg\s*\{[^}]*z-index:\s*-1/s)
-    // .app-shell must not reintroduce a stacking context via z-index
-    const shellBlock = css.match(/\.app-shell\s*\{[^}]+\}/)?.[0] ?? ''
-    expect(shellBlock).not.toMatch(/z-index\s*:/)
+  it('does not rely on legacy grainient mix-blend-mode difference hacks', () => {
+    expect(themesCss).not.toMatch(/mix-blend-mode:\s*difference/)
+    expect(themesCss).not.toContain("html[data-theme='grainient']")
   })
 
-  it('isolates media so logos are not inverted', () => {
-    expect(css).toMatch(/\.org-detail__logo-wrap/)
-    expect(css).toMatch(/isolation:\s*isolate/)
+  it('maps light and dark page surfaces to app surface tokens', () => {
+    expect(themesCss).toContain('var(--app-surface')
+    expect(themesCss).toContain("html[data-shell-tone='light']")
   })
 })

@@ -2,14 +2,18 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
 import { ApiError, loginApi, meApi } from '../api/auth'
 import {
+  canAccessAdminSession,
   clearSession,
   createSession,
+  headOfFromSession,
+  isGlobalAdminSession,
   readSession,
   writeSession,
   type AuthSession,
@@ -20,12 +24,19 @@ type LoginResult = { ok: true } | { ok: false; error: string }
 type AuthContextValue = {
   session: AuthSession | null
   isAuthenticated: boolean
+  isGlobalAdmin: boolean
+  headOf: string[]
+  canAccessAdmin: boolean
   login: (username: string, password: string) => Promise<LoginResult>
   logout: () => void
   setSessionFromOutside: (session: AuthSession | null) => void
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
+
+function sameStringList(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b.at(i))
+}
 
 function messageFromApiError(err: unknown, fallback: string): string {
   if (!(err instanceof ApiError)) return fallback
@@ -46,11 +57,59 @@ function messageFromApiError(err: unknown, fallback: string): string {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(() => readSession())
+  const token = session?.token ?? null
+
+  // Refresh globalAdmin & headOf on page reload / token change
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+
+    void meApi(token)
+      .then((me) => {
+        if (cancelled) return
+        setSession((prev) => {
+          if (!prev || prev.token !== token) return prev
+          const nextGlobalAdmin = Boolean(me.globalAdmin)
+          const nextHeadOf = Array.isArray(me.headOf) ? me.headOf : []
+          const prevGlobalAdmin = isGlobalAdminSession(prev)
+          const prevHeadOf = headOfFromSession(prev)
+          if (
+            prevGlobalAdmin === nextGlobalAdmin &&
+            sameStringList(prevHeadOf, nextHeadOf)
+          ) {
+            return prev
+          }
+          const updated = createSession(
+            prev.username,
+            nextGlobalAdmin ? 'admin' : 'user',
+            prev.token,
+            { globalAdmin: nextGlobalAdmin, headOf: nextHeadOf },
+          )
+          writeSession(updated)
+          return updated
+        })
+      })
+      .catch(() => {
+        // Keep current cached session if /auth/me fails transiently.
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [token])
 
   const setSessionFromOutside = useCallback((next: AuthSession | null) => {
-    if (next) writeSession(next)
-    else clearSession()
-    setSession(next)
+    if (next) {
+      const normalized = createSession(next.username, next.role, next.token, {
+        globalAdmin: isGlobalAdminSession(next),
+        headOf: headOfFromSession(next),
+      })
+      writeSession(normalized)
+      setSession(normalized)
+    } else {
+      clearSession()
+      setSession(null)
+    }
   }, [])
 
   const login = useCallback(async (username: string, password: string) => {
@@ -58,17 +117,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     try {
       const tokens = await loginApi(trimmed, password)
-      let role: AuthSession['role'] = 'user'
+      let globalAdmin = false
+      let headOf: string[] = []
       try {
         const me = await meApi(tokens.accessToken)
-        role = me.globalAdmin ? 'admin' : 'user'
+        globalAdmin = Boolean(me.globalAdmin)
+        headOf = Array.isArray(me.headOf) ? me.headOf : []
       } catch {
         // Token is still usable even if /me fails transiently.
       }
       const next = createSession(
         trimmed.toLowerCase(),
-        role,
+        globalAdmin ? 'admin' : 'user',
         tokens.accessToken,
+        { globalAdmin, headOf },
       )
       writeSession(next)
       setSession(next)
@@ -86,15 +148,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null)
   }, [])
 
-  const value = useMemo(
+  const isGlobalAdmin = isGlobalAdminSession(session)
+  const headOf = useMemo(() => headOfFromSession(session), [session])
+  const canAccessAdmin = canAccessAdminSession(session)
+
+  const value = useMemo<AuthContextValue>(
     () => ({
       session,
       isAuthenticated: session !== null,
+      isGlobalAdmin,
+      headOf,
+      canAccessAdmin,
       login,
       logout,
       setSessionFromOutside,
     }),
-    [session, login, logout, setSessionFromOutside],
+    [
+      session,
+      isGlobalAdmin,
+      headOf,
+      canAccessAdmin,
+      login,
+      logout,
+      setSessionFromOutside,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

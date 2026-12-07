@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import {
   archiveOrganization,
   deleteOrganization,
@@ -12,6 +12,7 @@ import {
 } from '../../api/organizations'
 import { useAuth } from '../../auth/AuthContext'
 import OrganizationHeadsPanel from '../../components/OrganizationHeadsPanel'
+import OrganizationSourcesPanel from '../../components/OrganizationSourcesPanel'
 import TagInput from '../../components/TagInput'
 import type { Organization } from '../../types/organization'
 import { apiErrorMessage } from '../../utils/apiErrorMessage'
@@ -19,8 +20,11 @@ import { apiErrorMessage } from '../../utils/apiErrorMessage'
 function AdminOrganizationDetailPage() {
   const { organizationId } = useParams<{ organizationId: string }>()
   const navigate = useNavigate()
-  const { session } = useAuth()
-  const isAdmin = session?.role === 'admin'
+  const { isGlobalAdmin, headOf } = useAuth()
+  const isAdmin = isGlobalAdmin
+  const isHeadOfOrg = Boolean(organizationId && headOf.includes(organizationId))
+  const canView = isAdmin || isHeadOfOrg
+  const showBackLink = isAdmin || headOf.length > 1
 
   const [org, setOrg] = useState<Organization | null>(null)
   const [loading, setLoading] = useState(true)
@@ -40,7 +44,7 @@ function AdminOrganizationDetailPage() {
   const [tags, setTags] = useState<string[]>([])
 
   useEffect(() => {
-    if (!organizationId) return
+    if (!organizationId || !canView) return
     let cancelled = false
 
     async function load() {
@@ -77,7 +81,7 @@ function AdminOrganizationDetailPage() {
     return () => {
       cancelled = true
     }
-  }, [organizationId])
+  }, [organizationId, canView])
 
   const onSave = async (event: FormEvent) => {
     event.preventDefault()
@@ -175,6 +179,10 @@ function AdminOrganizationDetailPage() {
     }
   }
 
+  if (!canView) {
+    return <Navigate to="/admin" replace />
+  }
+
   if (loading) {
     return <p className="panel-row__meta">Завантаження…</p>
   }
@@ -183,16 +191,18 @@ function AdminOrganizationDetailPage() {
     return (
       <div>
         <p className="panel-error">{error ?? 'Не знайдено'}</p>
-        <Link to="/admin/organizations">← Назад</Link>
+        {showBackLink ? <Link to="/admin/organizations">← Назад</Link> : null}
       </div>
     )
   }
 
   return (
     <section>
-      <p className="panel-page__eyebrow">
-        <Link to="/admin/organizations">← Організації</Link>
-      </p>
+      {showBackLink ? (
+        <p className="panel-page__eyebrow">
+          <Link to="/admin/organizations">← Організації</Link>
+        </p>
+      ) : null}
       <h2 className="panel-row__title">{org.name}</h2>
       {org.archivedAt ? (
         <p className="panel-hint">В архіві з {org.archivedAt}</p>
@@ -291,13 +301,15 @@ function AdminOrganizationDetailPage() {
             <button type="submit" className="orgs-btn" disabled={saving}>
               {saving ? 'Збереження…' : 'Зберегти'}
             </button>
-            <button
-              type="button"
-              className="orgs-btn"
-              onClick={() => void onDelete()}
-            >
-              Видалити
-            </button>
+            {isAdmin ? (
+              <button
+                type="button"
+                className="orgs-btn"
+                onClick={() => void onDelete()}
+              >
+                Видалити
+              </button>
+            ) : null}
           </div>
         </form>
 
@@ -344,6 +356,21 @@ function AdminOrganizationDetailPage() {
       </div>
 
       <OrganizationHeadsPanel organizationId={org.id} />
+
+      {isHeadOfOrg ? (
+        <OrganizationSourcesPanel
+          organizationId={org.id}
+          isArchived={Boolean(org.archivedAt)}
+        />
+      ) : (
+        <section className="panel-media-card" style={{ marginTop: '1.5rem' }}>
+          <h3 className="panel-row__title">Джерела Instagram</h3>
+          <p className="panel-hint">
+            Керувати джерелами може лише голова цієї організації. Признач себе
+            головою вище, щоб підключати акаунти Instagram.
+          </p>
+        </section>
+      )}
     </section>
   )
 }

@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { listEvents } from '../../api/events'
 import { listOrganizations } from '../../api/organizations'
+import { useAuth } from '../../auth/AuthContext'
 
 function AdminHomePage() {
+  const { isGlobalAdmin, headOf } = useAuth()
   const [orgCount, setOrgCount] = useState<number | null>(null)
   const [eventCount, setEventCount] = useState<number | null>(null)
 
   useEffect(() => {
+    if (!isGlobalAdmin) return
     let cancelled = false
     async function load() {
       try {
@@ -30,7 +33,17 @@ function AdminHomePage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [isGlobalAdmin])
+
+  if (!isGlobalAdmin) {
+    if (headOf.length === 1) {
+      return <Navigate to={`/admin/organizations/${headOf[0]}`} replace />
+    }
+    if (headOf.length > 1) {
+      return <Navigate to="/admin/organizations" replace />
+    }
+    return <Navigate to="/" replace />
+  }
 
   return (
     <section>

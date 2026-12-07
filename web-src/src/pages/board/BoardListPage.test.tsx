@@ -46,9 +46,9 @@ afterEach(() => {
 })
 
 describe('BoardListPage', () => {
-  it('loads open adverts and shows titles', async () => {
+  it('loads open adverts and shows titles and author rating', async () => {
     vi.mocked(listAdverts).mockResolvedValue({
-      data: [advert()],
+      data: [advert({ authorRating: { average: 4.5, count: 3 } })],
       pagination: { offset: 0, limit: 20, total: 1, hasMore: false },
     })
 
@@ -59,6 +59,7 @@ describe('BoardListPage', () => {
     )
 
     expect(await screen.findByText('Шукаю бекендера')).toBeInTheDocument()
+    expect(screen.getByText(/★ 4\.5 · 3 оцінки/)).toBeInTheDocument()
     expect(listAdverts).toHaveBeenCalled()
   })
 

@@ -9,53 +9,113 @@ import {
 } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import {
-  applyThemeToDocument,
-  DEFAULT_THEME,
-  readSavedTheme,
-  writeSavedTheme,
-  type ThemeId,
-} from './themes'
+  applyAppearanceToDocument,
+  DEFAULT_APPEARANCE,
+  readSavedAppearance,
+  sanitizeAppearance,
+  writeSavedAppearance,
+  type ShellAppearance,
+  type ShellTheme,
+} from './appearance'
 
-type ThemeContextValue = {
-  theme: ThemeId
-  setTheme: (theme: ThemeId) => void
+export type AppearanceContextValue = {
+  appearance: ShellAppearance
+  setAppearance: (patch: Partial<ShellAppearance>) => void
+  resetAppearance: () => void
+  theme: ShellTheme
+  setTheme: (theme: ShellTheme) => void
+  christmasLights: boolean
+  enableChristmasLights: () => void
 }
 
-const ThemeContext = createContext<ThemeContextValue | null>(null)
+const AppearanceContext = createContext<AppearanceContextValue | null>(null)
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated, session } = useAuth()
-  const [theme, setThemeState] = useState<ThemeId>(DEFAULT_THEME)
+  const userKey = isAuthenticated ? session?.username ?? null : null
+
+  const [appearance, setAppearanceState] = useState<ShellAppearance>(() =>
+    readSavedAppearance(userKey),
+  )
+  const [christmasLights, setChristmasLights] = useState(false)
 
   useEffect(() => {
-    if (isAuthenticated && session?.username) {
-      setThemeState(readSavedTheme(session.username) ?? DEFAULT_THEME)
-      return
-    }
-    setThemeState(DEFAULT_THEME)
-  }, [isAuthenticated, session?.username])
+    setAppearanceState(readSavedAppearance(userKey))
+  }, [userKey])
 
   useEffect(() => {
-    applyThemeToDocument(theme)
-  }, [theme])
+    applyAppearanceToDocument(appearance)
+  }, [appearance])
 
-  const setTheme = useCallback(
-    (next: ThemeId) => {
-      setThemeState(next)
-      if (isAuthenticated && session?.username) {
-        writeSavedTheme(session.username, next)
-      }
+  const setAppearance = useCallback(
+    (patch: Partial<ShellAppearance>) => {
+      setAppearanceState((prev) => {
+        const next = sanitizeAppearance({ ...prev, ...patch })
+        writeSavedAppearance(next, userKey)
+        return next
+      })
     },
-    [isAuthenticated, session?.username],
+    [userKey],
   )
 
-  const value = useMemo(() => ({ theme, setTheme }), [theme, setTheme])
+  const resetAppearance = useCallback(() => {
+    const next = { ...DEFAULT_APPEARANCE }
+    setAppearanceState(next)
+    writeSavedAppearance(next, userKey)
+  }, [userKey])
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+  const setTheme = useCallback(
+    (theme: ShellTheme) => {
+      setAppearance({ theme })
+    },
+    [setAppearance],
+  )
+
+  const enableChristmasLights = useCallback(() => {
+    setChristmasLights(true)
+  }, [])
+
+  const value = useMemo<AppearanceContextValue>(
+    () => ({
+      appearance,
+      setAppearance,
+      resetAppearance,
+      theme: appearance.theme,
+      setTheme,
+      christmasLights,
+      enableChristmasLights,
+    }),
+    [
+      appearance,
+      setAppearance,
+      resetAppearance,
+      setTheme,
+      christmasLights,
+      enableChristmasLights,
+    ],
+  )
+
+  return (
+    <AppearanceContext.Provider value={value}>
+      {children}
+    </AppearanceContext.Provider>
+  )
 }
 
-export function useTheme(): ThemeContextValue {
-  const ctx = useContext(ThemeContext)
+export const AppearanceProvider = ThemeProvider
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useAppearance(): AppearanceContextValue {
+  const ctx = useContext(AppearanceContext)
+  if (!ctx) {
+    throw new Error('useAppearance must be used within ThemeProvider')
+  }
+  return ctx
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useTheme(): AppearanceContextValue {
+  const ctx = useContext(AppearanceContext)
   if (!ctx) {
     throw new Error('useTheme must be used within ThemeProvider')
   }

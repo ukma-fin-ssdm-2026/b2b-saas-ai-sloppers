@@ -1,10 +1,15 @@
 import { useCallback, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext'
+import {
+  RequireAdmin,
+  RequireGlobalAdmin,
+  RequireOrganizationAccess,
+} from './auth/RequireAdmin'
 import RequireAuth from './auth/RequireAuth'
 import AppHeader from './components/AppHeader'
+import AppShell from './components/AppShell'
 import IntroOverlay from './components/IntroOverlay'
-import ThemeBackground from './components/ThemeBackground'
 import { ThemeProvider } from './theme/ThemeContext'
 import './theme/themes.css'
 import AdminEventsPage from './pages/admin/AdminEventsPage'
@@ -65,20 +70,20 @@ function App() {
     <AuthProvider>
       <ThemeProvider>
         <BrowserRouter>
-          <ThemeBackground />
-          <div className="app-shell">
-            {showIntro && (
-              <IntroOverlay
-                onFadeStart={handleIntroFadeStart}
-                onComplete={handleIntroComplete}
-              />
-            )}
-            <div
-              className={`app-main${mainVisible ? ' app-main--visible' : ''}`}
-              aria-hidden={showIntro ? !mainVisible : false}
-            >
-              <AppHeader />
-              <Routes>
+          <AppShell
+            visible={mainVisible}
+            ariaHidden={showIntro ? !mainVisible : false}
+            overlay={
+              showIntro ? (
+                <IntroOverlay
+                  onFadeStart={handleIntroFadeStart}
+                  onComplete={handleIntroComplete}
+                />
+              ) : null
+            }
+          >
+            <AppHeader />
+            <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/organizations" element={<OrganizationsPage />} />
                 <Route
@@ -121,9 +126,9 @@ function App() {
                 <Route
                   path="/admin"
                   element={
-                    <RequireAuth>
+                    <RequireAdmin>
                       <AdminLayout />
-                    </RequireAuth>
+                    </RequireAdmin>
                   }
                 >
                   <Route index element={<AdminHomePage />} />
@@ -133,20 +138,41 @@ function App() {
                   />
                   <Route
                     path="organizations/:organizationId"
-                    element={<AdminOrganizationDetailPage />}
+                    element={
+                      <RequireOrganizationAccess>
+                        <AdminOrganizationDetailPage />
+                      </RequireOrganizationAccess>
+                    }
                   />
                   <Route
                     path="organizations/:organizationId/events"
-                    element={<AdminOrganizationEventsPage />}
+                    element={
+                      <RequireOrganizationAccess>
+                        <AdminOrganizationEventsPage />
+                      </RequireOrganizationAccess>
+                    }
                   />
-                  <Route path="events" element={<AdminEventsPage />} />
-                  <Route path="moderation" element={<AdminModerationPage />} />
+                  <Route
+                    path="events"
+                    element={
+                      <RequireGlobalAdmin>
+                        <AdminEventsPage />
+                      </RequireGlobalAdmin>
+                    }
+                  />
+                  <Route
+                    path="moderation"
+                    element={
+                      <RequireGlobalAdmin>
+                        <AdminModerationPage />
+                      </RequireGlobalAdmin>
+                    }
+                  />
                 </Route>
 
                 <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </div>
-          </div>
+            </Routes>
+          </AppShell>
         </BrowserRouter>
       </ThemeProvider>
     </AuthProvider>

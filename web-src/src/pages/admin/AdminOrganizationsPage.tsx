@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import {
   createOrganization,
+  getOrganization,
   listOrganizationTags,
   listOrganizations,
   uploadOrganizationLogo,
@@ -13,8 +14,9 @@ import { apiErrorMessage, suggestSlug } from '../../utils/apiErrorMessage'
 
 function AdminOrganizationsPage() {
   const navigate = useNavigate()
-  const { session } = useAuth()
-  const isAdmin = session?.role === 'admin'
+  const { session, isGlobalAdmin, headOf } = useAuth()
+  const isAdmin = isGlobalAdmin
+  const singleOrgId = !isAdmin && headOf.length === 1 ? headOf[0] : null
   const [items, setItems] = useState<Organization[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -36,17 +38,31 @@ function AdminOrganizationsPage() {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
+    if (singleOrgId) return
     let cancelled = false
     async function load() {
       setLoading(true)
       setError(null)
       try {
-        const page = await listOrganizations({
-          limit: 100,
-          offset: 0,
-          archived: showArchived || undefined,
-        })
-        if (!cancelled) setItems(page.data)
+        if (isAdmin) {
+          const page = await listOrganizations({
+            limit: 100,
+            offset: 0,
+            archived: showArchived || undefined,
+          })
+          if (!cancelled) setItems(page.data)
+        } else {
+          const settled = await Promise.allSettled(
+            headOf.map((id) => getOrganization(id)),
+          )
+          const loaded = settled
+            .filter(
+              (r): r is PromiseFulfilledResult<Organization> =>
+                r.status === 'fulfilled',
+            )
+            .map((r) => r.value)
+          if (!cancelled) setItems(loaded)
+        }
       } catch (err) {
         if (!cancelled) {
           setError(apiErrorMessage(err, 'Не вдалося завантажити організації'))
@@ -59,9 +75,10 @@ function AdminOrganizationsPage() {
     return () => {
       cancelled = true
     }
-  }, [reload, showArchived])
+  }, [reload, showArchived, isAdmin, headOf, singleOrgId])
 
   useEffect(() => {
+    if (!isAdmin) return
     let cancelled = false
     void listOrganizationTags()
       .then((list) => {
@@ -73,7 +90,7 @@ function AdminOrganizationsPage() {
     return () => {
       cancelled = true
     }
-  }, [reload])
+  }, [reload, isAdmin])
 
   useEffect(() => {
     if (!logoFile) {
@@ -134,15 +151,21 @@ function AdminOrganizationsPage() {
     }
   }
 
+  if (singleOrgId) {
+    return <Navigate to={`/admin/organizations/${singleOrgId}`} replace />
+  }
+
   return (
     <section>
-      <h2 className="panel-row__title">Нова організація</h2>
-      <p className="panel-page__lead">
-        Після створення можна одразу додати логотип — він піде в публічну
-        карусель.
-      </p>
+      {isAdmin ? (
+        <>
+          <h2 className="panel-row__title">Нова організація</h2>
+          <p className="panel-page__lead">
+            Після створення можна одразу додати логотип — він піде в публічну
+            карусель.
+          </p>
 
-      <form className="panel-form" onSubmit={(e) => void onCreate(e)}>
+          <form className="panel-form" onSubmit={(e) => void onCreate(e)}>
         <div className="panel-grid">
           <div className="panel-field">
             <label htmlFor="org-name">Назва</label>
@@ -224,17 +247,21 @@ function AdminOrganizationsPage() {
           ) : null}
         </div>
 
-        <div className="panel-actions">
-          <button type="submit" className="orgs-btn" disabled={saving}>
-            {saving ? 'Створюємо…' : 'Створити організацію'}
-          </button>
-        </div>
-      </form>
+            <div className="panel-actions">
+              <button type="submit" className="orgs-btn" disabled={saving}>
+                {saving ? 'Створюємо…' : 'Створити організацію'}
+              </button>
+            </div>
+          </form>
+        </>
+      ) : null}
 
       {message ? <p className="panel-ok">{message}</p> : null}
       {error ? <p className="panel-error">{error}</p> : null}
 
-      <h2 className="panel-row__title">Каталог</h2>
+      <h2 className="panel-row__title">
+        {isAdmin ? 'Каталог' : 'Мої організації'}
+      </h2>
       {isAdmin ? (
         <div className="panel-actions" style={{ marginBottom: '0.75rem' }}>
           <button

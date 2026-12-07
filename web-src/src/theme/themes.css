@@ -1,78 +1,34 @@
-/* Theme tokens + page surface overrides */
+/* Theme surface tokens + inner page overrides */
 
 :root,
 html[data-theme='black'] {
-  --theme-bg: #0a0a0a;
-  --theme-fg: #f2f2f2;
-  --theme-muted: #8e8e8e;
-  --theme-border: #222;
-  --theme-surface: #121212;
-  --theme-header-bg: rgba(10, 10, 10, 0.92);
-  --theme-input-bg: #121212;
-  --theme-card: #111;
+  --theme-bg: var(--app-surface, #141219);
+  --theme-fg: var(--app-text, #f5f4f8);
+  --theme-muted: var(--app-sub, rgba(255, 255, 255, 0.58));
+  --theme-border: rgba(255, 255, 255, 0.09);
+  --theme-surface: #1b1822;
+  --theme-header-bg: rgba(20, 18, 25, 0.88);
+  --theme-input-bg: #110f16;
+  --theme-card: #1b1822;
 }
 
-html[data-theme='white'] {
-  --theme-bg: #f4f2ee;
-  --theme-fg: #161616;
-  --theme-muted: #5c5c5c;
-  --theme-border: #d8d4cc;
-  --theme-surface: #ffffff;
-  --theme-header-bg: rgba(244, 242, 238, 0.94);
+html[data-theme='white'],
+html[data-shell-tone='light'] {
+  --theme-bg: var(--app-surface, #ffffff);
+  --theme-fg: var(--app-text, #18181b);
+  --theme-muted: var(--app-sub, rgba(24, 24, 27, 0.6));
+  --theme-border: #e2e2e8;
+  --theme-surface: #f9f9fb;
+  --theme-header-bg: rgba(255, 255, 255, 0.9);
   --theme-input-bg: #ffffff;
-  --theme-card: #ffffff;
-}
-
-html[data-theme='grainient'],
-html[data-theme='grainient-teal'],
-html[data-theme='grainient-mono'] {
-  --theme-bg: transparent;
-  /* White base + mix-blend-mode: difference → auto opposite of background */
-  --theme-fg: #ffffff;
-  --theme-muted: #ffffff;
-  --theme-border: rgba(255, 255, 255, 0.55);
-  --theme-surface: rgba(12, 12, 16, 0.62);
-  --theme-header-bg: rgba(12, 12, 16, 0.88);
-  --theme-input-bg: rgba(12, 12, 16, 0.78);
-  --theme-card: rgba(12, 12, 16, 0.55);
-}
-
-html[data-theme='grainient-teal'] {
-  --theme-surface: rgba(7, 19, 24, 0.62);
-  --theme-header-bg: rgba(7, 19, 24, 0.88);
-  --theme-input-bg: rgba(7, 19, 24, 0.78);
-  --theme-card: rgba(7, 19, 24, 0.55);
+  --theme-card: #f9f9fb;
 }
 
 html,
 body,
 #root {
-  background: var(--theme-bg);
+  background: var(--app-bg, #0e0c12);
   color: var(--theme-fg);
-}
-
-/*
- * Keep Grainient behind content WITHOUT giving .app-shell a stacking context.
- * A z-index on .app-shell isolates mix-blend-mode so text never sees the
- * gradient and stays white — washing out on bright zones.
- */
-.app-theme-bg {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-.app-shell {
-  position: relative;
-  background: var(--theme-bg);
-  color: var(--theme-fg);
-}
-
-html[data-theme='grainient'] .app-shell,
-html[data-theme='grainient-teal'] .app-shell,
-html[data-theme='grainient-mono'] .app-shell {
-  background: transparent;
 }
 
 .app-header {
@@ -93,11 +49,12 @@ html[data-theme='grainient-mono'] .app-shell {
   color: var(--theme-fg);
 }
 
-html[data-theme='white'] .app-header__link:focus-visible {
+html[data-theme='white'] .app-header__link:focus-visible,
+html[data-shell-tone='light'] .app-header__link:focus-visible {
   outline-color: #333;
 }
 
-/* Public / admin page surfaces */
+/* Public / admin page surfaces live cleanly inside .app-window */
 .home-page,
 .orgs-page,
 .panel-page {
@@ -105,129 +62,46 @@ html[data-theme='white'] .app-header__link:focus-visible {
   color: var(--theme-fg) !important;
 }
 
-html[data-theme='grainient'] .home-page,
-html[data-theme='grainient'] .orgs-page,
-html[data-theme='grainient'] .panel-page,
-html[data-theme='grainient-teal'] .home-page,
-html[data-theme='grainient-teal'] .orgs-page,
-html[data-theme='grainient-teal'] .panel-page,
-html[data-theme='grainient-mono'] .home-page,
-html[data-theme='grainient-mono'] .orgs-page,
-html[data-theme='grainient-mono'] .panel-page {
-  background: transparent !important;
+.panel-page {
+  min-height: auto;
+  flex: 1 1 auto;
 }
 
 html[data-theme='white'] .orgs-page__title,
 html[data-theme='white'] .panel-page__title,
 html[data-theme='white'] .orgs-page__eyebrow,
-html[data-theme='white'] .panel-nav a {
+html[data-theme='white'] .panel-nav a,
+html[data-shell-tone='light'] .orgs-page__title,
+html[data-shell-tone='light'] .panel-page__title,
+html[data-shell-tone='light'] .orgs-page__eyebrow,
+html[data-shell-tone='light'] .panel-nav a {
   color: var(--theme-fg);
 }
 
-html[data-theme='white'] .panel-nav a {
+html[data-theme='white'] .panel-nav a,
+html[data-shell-tone='light'] .panel-nav a {
   color: var(--theme-muted);
 }
 
 html[data-theme='white'] .panel-nav a:hover,
-html[data-theme='white'] .panel-nav a.active {
+html[data-theme='white'] .panel-nav a.active,
+html[data-shell-tone='light'] .panel-nav a:hover,
+html[data-shell-tone='light'] .panel-nav a.active {
   color: var(--theme-fg);
 }
 
 html[data-theme='white'] .orgs-page__status,
 html[data-theme='white'] .orgs-page__meta,
-html[data-theme='white'] .orgs-page__eyebrow {
+html[data-theme='white'] .orgs-page__eyebrow,
+html[data-shell-tone='light'] .orgs-page__status,
+html[data-shell-tone='light'] .orgs-page__meta,
+html[data-shell-tone='light'] .orgs-page__eyebrow {
   color: var(--theme-muted);
 }
 
-html[data-theme='white'] .orgs-directory__link {
+html[data-theme='white'] .orgs-directory__link,
+html[data-shell-tone='light'] .orgs-directory__link {
   color: var(--theme-fg);
-}
-
-/*
- * Grainient: white glyphs + mix-blend-mode:difference → opposite of whatever
- * sits behind the text. Block-level hosts only (not nested span/a).
- * Requires .app-shell without z-index so backdrop includes .app-theme-bg.
- */
-:is(
-  html[data-theme='grainient'],
-  html[data-theme='grainient-teal'],
-  html[data-theme='grainient-mono']
-) .app-shell
-  :is(
-    h1,
-    h2,
-    h3,
-    h4,
-    p,
-    li,
-    dt,
-    dd,
-    label,
-    button,
-    legend,
-    figcaption,
-    .app-header__brand,
-    .app-header__link,
-    .orgs-btn,
-    .orgs-directory__link,
-    .org-detail__back,
-    .home-page__all-link,
-    .panel-nav a,
-    .panel-row__title,
-    .panel-row__meta,
-    .panel-field label,
-    .panel-page__eyebrow,
-    .panel-page__lead,
-    .panel-page__title,
-    .circular-carousel__card-name
-  ) {
-  color: #ffffff !important;
-  mix-blend-mode: difference;
-}
-
-:is(
-  html[data-theme='grainient'],
-  html[data-theme='grainient-teal'],
-  html[data-theme='grainient-mono']
-) .app-shell
-  :is(
-    img,
-    video,
-    canvas,
-    svg,
-    input,
-    textarea,
-    select,
-    .theme-switcher,
-    .org-detail__logo-wrap,
-    .org-event-card__image,
-    .org-event-card__image-fallback,
-    .events-card__image,
-    .events-card__image-fallback,
-    .circular-carousel__card,
-    .ag-root,
-    .panel-stat,
-    .panel-banner
-  ) {
-  isolation: isolate;
-  mix-blend-mode: normal !important;
-}
-
-:is(
-  html[data-theme='grainient'],
-  html[data-theme='grainient-teal'],
-  html[data-theme='grainient-mono']
-) :is(.orgs-btn, .panel-actions .orgs-btn) {
-  border-color: #ffffff;
-  background: transparent;
-}
-
-:is(
-  html[data-theme='grainient'],
-  html[data-theme='grainient-teal'],
-  html[data-theme='grainient-mono']
-) .theme-switcher__swatch--active {
-  box-shadow: 0 0 0 2px #ffffff;
 }
 
 .home-page__all-link,
@@ -264,14 +138,25 @@ html[data-theme='white'] .orgs-directory__link {
 }
 
 html[data-theme='white'] .orgs-btn,
-html[data-theme='white'] .panel-actions .orgs-btn {
+html[data-theme='white'] .panel-actions .orgs-btn,
+html[data-shell-tone='light'] .orgs-btn,
+html[data-shell-tone='light'] .panel-actions .orgs-btn {
   border-color: var(--theme-border);
   color: var(--theme-fg);
   background: var(--theme-surface);
 }
 
+.circular-carousel,
+.cc-fade,
+.ag-root {
+  --cc-fade: var(--app-surface, #141219);
+}
+
 html[data-theme='white'] .circular-carousel,
 html[data-theme='white'] .cc-fade,
-html[data-theme='white'] .ag-root {
-  --cc-fade: #f4f2ee;
+html[data-theme='white'] .ag-root,
+html[data-shell-tone='light'] .circular-carousel,
+html[data-shell-tone='light'] .cc-fade,
+html[data-shell-tone='light'] .ag-root {
+  --cc-fade: var(--app-surface, #ffffff);
 }

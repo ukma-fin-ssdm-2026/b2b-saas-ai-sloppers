@@ -1,0 +1,82 @@
+.complaint-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.complaint-menu__trigger {
+  padding: 0.25rem 0.55rem;
+  line-height: 1;
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+}
+
+.complaint-menu__popover {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 40;
+  min-width: 10rem;
+  padding: 0.3rem;
+  border-radius: 10px;
+  border: 1px solid var(--theme-border, #2f2f2f);
+  background: var(--theme-surface, #1b1822);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.complaint-menu__item {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--theme-fg, #f5f4f8);
+  font-family: system-ui, 'Segoe UI', sans-serif;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.complaint-menu__item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-shell-tone='light'] .complaint-menu__item:hover {
+  background: rgba(24, 24, 27, 0.06);
+}
+
+.complaint-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(8, 7, 12, 0.68);
+  backdrop-filter: blur(6px);
+}
+
+.complaint-dialog {
+  width: 100%;
+  max-width: 28rem;
+  padding: 1.5rem;
+  border-radius: 18px;
+  border: 1px solid var(--shell-rim, rgba(255, 255, 255, 0.12));
+  background: var(--app-surface, #141219);
+  color: var(--app-text, #f5f4f8);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+.complaint-dialog__title {
+  margin: 0 0 1rem;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+
+.complaint-dialog__done {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
