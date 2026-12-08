@@ -1,5 +1,6 @@
 name: Flaky Test Hunt
 
+# Використання ШІ: написано за допомогою Claude Code (Anthropic).
 # Lab 10 bonus 4: the full test suite (backend + frontend) N times on one commit in ONE job,
 # then the list of tests whose result changed between repeats (scripts/flaky_tests.py).
 # Manual only and a single job without a matrix: the course shares four self-hosted runners.
