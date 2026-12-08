@@ -20,7 +20,7 @@ Vite проксує `/api` -> `http://localhost:8080`, тож у коді вик
 
 **Без бекенда сторінка покаже помилку завантаження списку**
 
-Зібрану версію (nginx, без hot reload) можна підняти з кореня репозиторію: `docker compose up --build`, адреса http://localhost:3000. Образ описано в [`Dockerfile`](Dockerfile), конфіг nginx — у [`docker/nginx.conf`](docker/nginx.conf).
+Зібрану версію (nginx, без hot reload) можна підняти з кореня репозиторію: `docker compose up --build`, адреса http://localhost:3000. Образ описано в [`Dockerfile`](Dockerfile), конфіг nginx — шаблон [`docker/default.conf.template`](docker/default.conf.template): DNS-сервер і адресу backend (`BACKEND_UPSTREAM_HOST`, у compose `backend`, у Kubernetes `backend.default.svc.cluster.local`) nginx бере зі змінних оточення під час старту контейнера.
 
 ## Скрипти
 
