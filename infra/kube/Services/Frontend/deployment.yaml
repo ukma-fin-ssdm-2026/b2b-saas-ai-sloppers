@@ -33,6 +33,11 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          env:
+            # nginx proxies /api here (web-src/docker/default.conf.template). Full name: nginx resolves it
+            # through the cluster DNS on every request and does not apply the search domains.
+            - name: BACKEND_UPSTREAM_HOST
+              value: backend.default.svc.cluster.local
           readinessProbe:
             httpGet:
               path: /

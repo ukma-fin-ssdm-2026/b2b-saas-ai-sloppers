@@ -8,11 +8,16 @@ server {
     # default is 1m; image uploads allow up to 6MB (spring.servlet.multipart.max-request-size)
     client_max_body_size 6m;
 
-    resolver 127.0.0.11 valid=10s ipv6=off;
+    # Template: the image's entrypoint fills ${...} from the environment at start (see web-src/Dockerfile).
+    # The backend name is resolved on every request, not once at start: in compose a rebuilt backend gets
+    # a new IP. nginx then asks only this resolver, so it must be the container's own DNS server
+    # (compose: 127.0.0.11, Kubernetes: cluster DNS), taken from /etc/resolv.conf.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
 
     # same relative /api as the Vite dev proxy, so the client code does not change
     location /api/ {
-        set $backend_upstream backend:8080;
+        # the resolver ignores search domains: in Kubernetes this must be the full name (frontend Deployment)
+        set $backend_upstream ${BACKEND_UPSTREAM_HOST}:8080;
         proxy_pass http://$backend_upstream;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
