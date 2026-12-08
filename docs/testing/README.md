@@ -46,7 +46,7 @@ Job **Build and Test Backend** у [`.github/workflows/ci.yml`](../../.github/wor
 | Набір | Що входить | Чим запускається | Де в CI |
 |---|---|---|---|
 | Швидкий | усі тести без тегу `integration` | Surefire, `./mvnw test` | job **Build and Test Backend** на кожному PR і push у `main` |
-| Повільний | `@Tag("integration")`: `*FlowIntegrationTest` (повний Spring-контекст + MockMvc) і тести на PostgreSQL (`Jdbc*RepositoryTest`, `BoardConcurrencyPostgresTest`) | Failsafe, `./mvnw verify` | job **Integration Tests** лише на push у `main` |
+| Повільний | `@Tag("integration")`: `*FlowIntegrationTest` (повний Spring-контекст + MockMvc) і тести на PostgreSQL (`Jdbc*RepositoryTest`, `BoardConcurrencyPostgresTest`) | Failsafe, `./mvnw verify` | job **Integration Tests** на кожному PR і push у `main` |
 
 PostgreSQL для повільного набору піднімає Testcontainers ([`support/TestDatabase`](../../src/test/java/ua/edu/ukma/community/support/TestDatabase.java)):
 контейнер `postgres:17` через Docker раннера, один на прогін, схема — міграції з `infra/migrations`. Failsafe

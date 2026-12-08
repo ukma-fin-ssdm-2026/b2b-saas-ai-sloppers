@@ -46,8 +46,30 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Publish Images has usually built this very commit already (green CI on main) and tagged the
+      # images with its SHA: take their digests instead of building again. An image that is not in
+      # GHCR yet (Publish Images still running or failed) is built below as before. Same digests also
+      # mean a re-run for the same commit leaves the deploy branch unchanged and restarts nothing.
+      - name: Find images already published for this commit
+        id: published
+        run: |
+          for image in backend frontend migrations; do
+            ref="$REGISTRY_PATH/$image:$SOURCE_SHA"
+            digest="$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest}}' 2> /dev/null \
+              | grep -m1 -oE '"digest": *"sha256:[0-9a-f]{64}"' | grep -oE 'sha256:[0-9a-f]{64}' || true)"
+            if [ -n "$digest" ]; then
+              echo "$image=$digest" >> "$GITHUB_OUTPUT"
+              echo "$image: reusing $ref ($digest)"
+              echo "- \`$image\`: reused \`$ref\`" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "$image: $ref not found, building"
+              echo "- \`$image\`: built" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
       - name: Build backend
         id: backend
+        if: steps.published.outputs.backend == ''
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -60,6 +82,7 @@ jobs:
 
       - name: Build frontend
         id: frontend
+        if: steps.published.outputs.frontend == ''
         uses: docker/build-push-action@v7
         with:
           context: web-src
@@ -71,6 +94,7 @@ jobs:
 
       - name: Build migrations
         id: migrations
+        if: steps.published.outputs.migrations == ''
         uses: docker/build-push-action@v7
         with:
           context: infra/migrations
@@ -80,10 +104,14 @@ jobs:
 
       - name: Render manifests
         env:
-          BACKEND_DIGEST: ${{ steps.backend.outputs.digest }}
-          FRONTEND_DIGEST: ${{ steps.frontend.outputs.digest }}
-          MIGRATIONS_DIGEST: ${{ steps.migrations.outputs.digest }}
+          # a reused image or the one just built
+          BACKEND_DIGEST: ${{ steps.published.outputs.backend || steps.backend.outputs.digest }}
+          FRONTEND_DIGEST: ${{ steps.published.outputs.frontend || steps.frontend.outputs.digest }}
+          MIGRATIONS_DIGEST: ${{ steps.published.outputs.migrations || steps.migrations.outputs.digest }}
         run: |
+          for name in BACKEND_DIGEST FRONTEND_DIGEST MIGRATIONS_DIGEST; do
+            [ -n "${!name}" ] || { echo "::error::$name is empty"; exit 1; }
+          done
           render="$RUNNER_TEMP/kube"
           rm -rf "$render"
           cp -r infra/kube "$render"

@@ -101,7 +101,7 @@
             <!-- Два набори тестів (Lab 10, бонус 3):
                  швидкий — ./mvnw test (Surefire, усе без тегу integration), на кожному PR, без Docker;
                  повільний — ./mvnw verify (Failsafe, лише @Tag("integration")): повний Spring-контекст
-                 і PostgreSQL у контейнері; у CI тільки після злиття в main. -->
+                 і PostgreSQL у контейнері; у CI на кожному PR і push у main (job Integration Tests). -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>

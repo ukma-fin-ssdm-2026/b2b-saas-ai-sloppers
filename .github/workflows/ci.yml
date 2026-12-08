@@ -115,11 +115,10 @@ jobs:
         run: ./mvnw -B -ntp test -Dtest='ua.edu.ukma.community.reliability.**'
 
   # Lab 10 bonus 3: slow set (@Tag("integration"), Failsafe) — full Spring context + PostgreSQL
-  # in a Testcontainers container. The fast set runs in "Build and Test Backend" on every PR;
-  # this job runs only after the merge, on push to main (CI has no other push trigger).
+  # in a Testcontainers container. Runs on every PR as well as on push to main: the fast set uses
+  # in-memory repositories, so a broken migration or SQL query is caught only here.
   integration:
     name: Integration Tests
-    if: github.event_name == 'push'
     runs-on: [self-hosted, linux]
     timeout-minutes: 15
 
