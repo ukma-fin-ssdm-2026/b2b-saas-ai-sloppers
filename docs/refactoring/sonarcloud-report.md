@@ -113,7 +113,7 @@
 
 **Рефакторинг 2 (дублювання анотацій OpenAPI) виконано з Claude Code (Anthropic):** анотацію `@ImageUploadErrorResponses` і заміну в контролерах згенеровано агентом, перевірено переглядом diff, прогоном 130 тестів і тим, що згенерована OpenAPI-специфікація не змінилася.
 
-**Рефакторинг 3 (`GlobalExceptionHandler`) виконано з Claude (Anthropic). 
+**Рефакторинг 3 (`GlobalExceptionHandler`) виконано з Claude (Anthropic):** перевірено тестами `GlobalExceptionHandlerTest`, закоміченими до рефакторингу, і прогоном 135 тестів.
 
 ## 6. Регресійне тестування
 
