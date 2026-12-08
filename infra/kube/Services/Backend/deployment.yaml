@@ -25,7 +25,7 @@ spec:
       annotations:
         # CI writes the digest of the migrations image here. ArgoCD ignores hooks when it
         # decides whether to sync, so a new migration must change the Deployment as well.
-        community/migrations-digest: "sha256:ed021df77b0b0b19bc3d13faf31f465e9571004e1d9048b2c8b2a9a92889fbe4"
+        community/migrations-digest: "sha256:27a6ebcb0a2e59d4d918d00839eee2029867396f31f7e5c862228461437ae03c"
     spec:
       # private GHCR packages; created by infra/helpers/up.sh
       imagePullSecrets:
@@ -33,7 +33,7 @@ spec:
       containers:
         - name: backend
           # CI replaces :local with @sha256 in the deploy branch
-          image: ghcr.io/ukma-fin-ssdm-2026/b2b-saas-ai-sloppers/backend@sha256:641a602796f97b65032bf5994620521153328f7773f8c0263f33a6c9ed2ef8fd
+          image: ghcr.io/ukma-fin-ssdm-2026/b2b-saas-ai-sloppers/backend@sha256:7449f4c5755d9bf562b3d231df040df33afdad1071b0eb699c7f9d57859d0924
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

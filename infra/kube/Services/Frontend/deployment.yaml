@@ -28,11 +28,16 @@ spec:
       containers:
         - name: frontend
           # CI replaces :local with @sha256 in the deploy branch
-          image: ghcr.io/ukma-fin-ssdm-2026/b2b-saas-ai-sloppers/frontend@sha256:c610e517fc1358e592fd4a179579a9718c123d809d4f835473dc535e866ee1de
+          image: ghcr.io/ukma-fin-ssdm-2026/b2b-saas-ai-sloppers/frontend@sha256:a35c04fe7bd35896f0ade0f7299c35e0ed4962cd10509844d002c1c5d9e97f51
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
               containerPort: 8080
+          env:
+            # nginx proxies /api here (web-src/docker/default.conf.template). Full name: nginx resolves it
+            # through the cluster DNS on every request and does not apply the search domains.
+            - name: BACKEND_UPSTREAM_HOST
+              value: backend.default.svc.cluster.local
           readinessProbe:
             httpGet:
               path: /

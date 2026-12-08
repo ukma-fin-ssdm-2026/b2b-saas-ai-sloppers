@@ -29,7 +29,7 @@ spec:
       containers:
         - name: flyway
           # CI replaces :local with @sha256 in the deploy branch
-          image: ghcr.io/ukma-fin-ssdm-2026/b2b-saas-ai-sloppers/migrations@sha256:ed021df77b0b0b19bc3d13faf31f465e9571004e1d9048b2c8b2a9a92889fbe4
+          image: ghcr.io/ukma-fin-ssdm-2026/b2b-saas-ai-sloppers/migrations@sha256:27a6ebcb0a2e59d4d918d00839eee2029867396f31f7e5c862228461437ae03c
           imagePullPolicy: IfNotPresent
           args: ["migrate"]
           env:

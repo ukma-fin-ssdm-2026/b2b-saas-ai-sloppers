@@ -1,5 +1,6 @@
 # ClusterIP only: the backend is reachable through the frontend nginx (/api), not from outside (ADR-004 p.5).
-# The name is used in web-src/docker/nginx.conf (proxy_pass http://backend:8080).
+# The frontend nginx proxies /api to backend.default.svc.cluster.local:8080
+# (BACKEND_UPSTREAM_HOST in infra/kube/Services/Frontend/deployment.yaml).
 apiVersion: v1
 kind: Service
 metadata:
