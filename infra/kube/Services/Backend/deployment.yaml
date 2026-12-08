@@ -25,7 +25,7 @@ spec:
       annotations:
         # CI writes the digest of the migrations image here. ArgoCD ignores hooks when it
         # decides whether to sync, so a new migration must change the Deployment as well.
-        community/migrations-digest: "sha256:ef2e0c3634adbff8f3a932e01651ecf1b8b2b9de22ba34ae65edef8f02d11032"
+        community/migrations-digest: "sha256:ed021df77b0b0b19bc3d13faf31f465e9571004e1d9048b2c8b2a9a92889fbe4"
     spec:
       # private GHCR packages; created by infra/helpers/up.sh
       imagePullSecrets:
@@ -33,7 +33,7 @@ spec:
       containers:
         - name: backend
           # CI replaces :local with @sha256 in the deploy branch
-          image: ghcr.io/ukma-fin-ssdm-2026/b2b-saas-ai-sloppers/backend@sha256:d8ececd2cfccb8a876fe274307a3ee1e977da12a451a9547d6cf31fb664430bd
+          image: ghcr.io/ukma-fin-ssdm-2026/b2b-saas-ai-sloppers/backend@sha256:641a602796f97b65032bf5994620521153328f7773f8c0263f33a6c9ed2ef8fd
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -52,18 +52,11 @@ spec:
                 secretKeyRef:
                   name: postgres-app
                   key: password
-            # failover: drop connections to the old primary in seconds, not minutes
-            - name: SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT
-              value: "5000"
-            - name: SPRING_DATASOURCE_HIKARI_VALIDATION_TIMEOUT
-              value: "2000"
-            - name: SPRING_DATASOURCE_HIKARI_KEEPALIVE_TIME
-              value: "30000"
-            - name: SPRING_DATASOURCE_HIKARI_MAX_LIFETIME
-              value: "600000"
+            # Hikari and query timeouts live in application.properties (R8), so they also apply outside Kubernetes
             - name: JAVA_TOOL_OPTIONS
               value: "-XX:MaxRAMPercentage=75"
-          # AUTH_JWT_SECRET, AUTH_ADMIN_EMAILS, SUPABASE_*, SPRING_MAIL_*, MAIL_FROM.
+          # AUTH_JWT_SECRET, AUTH_ADMIN_EMAILS, SUPABASE_*, SPRING_MAIL_*, MAIL_FROM,
+          # INSTAGRAM_*, GEMINI_*, SCRAPER_CRON.
           # Created by hand from .env, never stored in git (NFR-010).
           envFrom:
             - secretRef:

@@ -28,7 +28,7 @@ spec:
       containers:
         - name: frontend
           # CI replaces :local with @sha256 in the deploy branch
-          image: ghcr.io/ukma-fin-ssdm-2026/b2b-saas-ai-sloppers/frontend@sha256:aa734436cb7082a6dffcaf101f7f526fb170800371eb48dc7fc3cf1cebd2ac03
+          image: ghcr.io/ukma-fin-ssdm-2026/b2b-saas-ai-sloppers/frontend@sha256:c610e517fc1358e592fd4a179579a9718c123d809d4f835473dc535e866ee1de
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
