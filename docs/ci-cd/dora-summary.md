@@ -294,7 +294,3 @@ python3 scripts/dora_metrics.py --workflow publish-images.yml --event workflow_r
 Сторінка пакета: [b2b-saas-ai-sloppers/backend](https://github.com/orgs/ukma-fin-ssdm-2026/packages/container/package/b2b-saas-ai-sloppers%2Fbackend) (також `frontend` і `migrations`). Після перевірки тимчасовий тригер прибрано: лишився тільки `workflow_run` після зеленого CI на `main`.
 
 **Докази після злиття:** _перший автоматичний запуск `Publish Images` після зеленого CI на `main`_.
-
-## Використання ШІ
-
-Розділи 4 і 5, «Бонус 1» (скрипт `scripts/dora_metrics.py` і згенерований ним [`dora-auto.md`](dora-auto.md)) і «Бонус 4» (скрипт `scripts/flaky_tests.py` і workflow `flaky-tests.yml`) Макс Костинюк готував з Claude Code (Anthropic): чернетки тексту, скриптів і тестів до них. Цифри звірено з [`metrics-raw.md`](metrics-raw.md) і даними `gh api`; скрипти покрито тестами (`scripts/test_dora_metrics.py`, `scripts/test_flaky_tests.py`), workflow перевірено `actionlint`. Розбіжності автоматичного підрахунку з ручним пояснено в «Бонусі 1».

@@ -1,3 +1,4 @@
+# Використання ШІ: написано за допомогою Claude Code (Anthropic).
 """Тести flaky_tests.py: python3 -m unittest scripts/test_flaky_tests.py"""
 
 import sys

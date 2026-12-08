@@ -1,3 +1,4 @@
+# Використання ШІ: написано за допомогою Claude Code (Anthropic).
 """Тести розрахунків dora_metrics.py без мережі: python3 -m unittest scripts/test_dora_metrics.py"""
 
 import sys
