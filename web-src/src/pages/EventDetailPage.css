@@ -1,5 +1,10 @@
 .event-detail .orgs-page__inner {
   max-width: 72rem;
+  margin: 0 auto;
+}
+
+.event-detail .orgs-page__inner:has(.event-detail__poster) {
+  max-width: 96rem;
 }
 
 .event-detail__back {
@@ -13,8 +18,8 @@
 
 .event-detail__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(18rem, 28rem);
-  gap: 1.75rem 2.5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(20rem, 32rem);
+  gap: 1.75rem 3rem;
   align-items: start;
 }
 
@@ -31,10 +36,11 @@
 .event-detail__poster {
   margin: 0;
   width: 100%;
-  max-width: none;
+  max-width: 36rem;
   justify-self: end;
   position: relative;
   overflow: hidden;
+  border-radius: 16px;
 }
 
 .event-detail__poster-img {
@@ -45,19 +51,23 @@
   max-height: min(78vh, 42rem);
   object-fit: cover;
   object-position: center center;
-  background: #161616;
+  background: transparent;
   border: none;
-  /* Right ~20% fades into the page background */
+  /* Subtle transparency fade on the inner (left/middle) edge and slightly on the right */
   -webkit-mask-image: linear-gradient(
     to right,
-    #000 0%,
-    #000 80%,
+    transparent 0%,
+    rgba(0, 0, 0, 0.72) 10%,
+    #000 22%,
+    #000 88%,
     transparent 100%
   );
   mask-image: linear-gradient(
     to right,
-    #000 0%,
-    #000 80%,
+    transparent 0%,
+    rgba(0, 0, 0, 0.72) 10%,
+    #000 22%,
+    #000 88%,
     transparent 100%
   );
 }
@@ -129,11 +139,12 @@
 
 @media (min-width: 1100px) {
   .event-detail__layout:not(.event-detail__layout--no-poster) {
-    grid-template-columns: minmax(0, 1fr) minmax(22rem, 34rem);
+    grid-template-columns: minmax(18rem, 34rem) minmax(24rem, 1fr);
+    justify-content: space-between;
   }
 
   .event-detail .orgs-page__inner:has(.event-detail__poster) {
-    padding-right: 0;
+    padding-right: clamp(1.5rem, 3vw, 3rem);
   }
 }
 
