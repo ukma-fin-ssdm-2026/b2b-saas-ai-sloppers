@@ -3,6 +3,7 @@ package ua.edu.ukma.community.event;
 import org.junit.jupiter.api.Test;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,6 +33,14 @@ class DedupKeyTest {
         String decorated = DedupKey.of("🔥 Дебатний турнір!!! 🔥", START);
 
         assertThat(plain).isEqualTo(decorated);
+    }
+
+    @Test
+    void sameInstantInDifferentOffsetsGivesSameKey() {
+        String kyiv = DedupKey.of("Дебатний турнір", START);
+        String utc = DedupKey.of("Дебатний турнір", START.withOffsetSameInstant(ZoneOffset.UTC));
+
+        assertThat(kyiv).isEqualTo(utc);
     }
 
     @Test

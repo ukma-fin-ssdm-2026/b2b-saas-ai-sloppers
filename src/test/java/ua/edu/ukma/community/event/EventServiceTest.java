@@ -17,6 +17,7 @@ import ua.edu.ukma.community.organization.OrganizationDeleted;
 import ua.edu.ukma.community.organization.OrganizationService;
 
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -259,6 +260,39 @@ class EventServiceTest {
             assertThat(service.ingest(scraped)).isEmpty();
             verifyNoInteractions(organizations);
             verify(repository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("FR-026: та сама подія з іншого джерела (назва без регістру й емодзі, ±15 хв) не дублюється")
+        void sameEventFromAnotherSourceIsSkipped() {
+            Event known = new Event(UUID.randomUUID(), ORG_ID, "🎲 ВЕЧІР НАСТІЛЬНИХ ІГОР!", null,
+                    NOW.plusDays(2).plusMinutes(5).withOffsetSameInstant(ZoneOffset.UTC), null,
+                    "https://www.instagram.com/p/other/", null, null, null, EventStatus.PUBLISHED, true, NOW, NOW);
+            when(repository.findBySourcePost(SOURCE_ID, "post-42")).thenReturn(Optional.empty());
+            when(organizations.get(ORG_ID))
+                    .thenReturn(organization(ORG_ID, "Дебатний клуб", "debate-club", true));
+            when(repository.findByOrganizationId(ORG_ID)).thenReturn(List.of(known));
+
+            assertThat(service.ingest(scraped)).isEmpty();
+            verify(repository, never()).save(any());
+            verifyNoInteractions(publisher);
+        }
+
+        @Test
+        @DisplayName("FR-024: місце й опис із поста потрапляють у подію")
+        void keepsLocationAndDescription() {
+            ScrapedEvent detailed = new ScrapedEvent(ORG_ID, SOURCE_ID, "post-43", "Лекція про ШІ", NOW.plusDays(3),
+                    "https://www.instagram.com/p/post-43/", "  ауд. 1-225 ", "Відкрита лекція");
+            when(repository.findBySourcePost(SOURCE_ID, "post-43")).thenReturn(Optional.empty());
+            when(organizations.get(ORG_ID))
+                    .thenReturn(organization(ORG_ID, "Дебатний клуб", "debate-club", false));
+            when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            assertThat(service.ingest(detailed)).hasValueSatisfying(e -> {
+                assertThat(e.location()).isEqualTo("ауд. 1-225");
+                assertThat(e.description()).isEqualTo("Відкрита лекція");
+                assertThat(e.originalUrl()).isEqualTo("https://www.instagram.com/p/post-43/");
+            });
         }
 
         @Test
