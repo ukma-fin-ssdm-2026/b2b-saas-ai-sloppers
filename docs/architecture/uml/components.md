@@ -44,6 +44,8 @@ rectangle "Семестр (клієнт–сервер)" {
 cloud "Зовнішні (семестр)" {
   component "Instagram" as Social <<external>>
   component "Google Calendar" as GCal <<external>>
+  component "Supabase Storage\n(картинки)" as Bucket <<external>>
+  component "SMTP" as Smtp <<external>>
 }
 
 cloud "SmartUkma (майбутнє)" {
@@ -70,6 +72,10 @@ Mod --> DB : SQL
 Scraper --> DB : SQL
 
 Scraper --> Social : HTTP scrape
+Orgs --> Bucket : логотипи
+Events --> Bucket : постери
+Auth --> Smtp : коди підтвердження
+Events --> Smtp : анонси підписникам
 Events ..> Scraper : створює\nчернетки подій
 Cal --> GCal : deep link / .ics
 Board ..> Mod : ModerationGate

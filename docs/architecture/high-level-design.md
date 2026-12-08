@@ -32,9 +32,11 @@
 | User Moderation | скарги на контент, блокування користувачів, автофільтр, ліміти частоти, автоблокування (FR-054–FR-060) | семестр |
 | Scraper Worker | cron-збір постів, розпізнавання, дедуп | семестр (у межах сервісу) |
 | Calendar Export | Google deep link, `.ics` | семестр |
-| PostgreSQL | єдине сховище сервісу | семестр |
+| PostgreSQL | єдине сховище даних сервісу (у Minikube — CloudNativePG) | семестр |
 | Instagram | джерело анонсів (єдине в семестрі, FR-067) | зовнішнє |
 | Google Calendar | відкриття події в календарі користувача | зовнішнє |
+| Supabase Storage | файли картинок (логотипи, постери); у БД лише їхні URL | зовнішнє |
+| SMTP | листи з кодами підтвердження й анонси подій підписникам | зовнішнє |
 | account-server | AuthZ / профілі SmartUkma | future |
 | ui-constructor | рендер UI SmartUkma | future |
 
@@ -52,6 +54,8 @@
 | React Client | Calendar Export | `ICalendar` REST/JSON | deep link / файл `.ics` | за потреби JWT |
 | Modules (Auth, Orgs, Events, Board, Moderation, Scraper) | PostgreSQL | SQL (JDBC/JPA) | сутності домену | credentials сервісу |
 | Scraper Worker | Instagram | HTTP scrape | сирі пости / метадані | токени джерел (secrets) |
+| Organizations, Events | Supabase Storage | REST API (`ImageStorage`) | файли картинок; назад — публічний URL | секретний ключ (`SUPABASE_SECRET_KEY`) |
+| Auth, Events (підписки) | SMTP | SMTP + STARTTLS | листи з кодами, анонси подій | логін і пароль SMTP (secrets) |
 | Calendar Export | Google Calendar | deep link / `.ics` (RFC 5545) | назва, час (Europe/Kyiv), локація | — |
 | Scraper Worker | Events Module | внутрішній виклик / запис у БД | чернетки подій «На модерації» / автопублікація | внутрішній |
 | account-server → Auth (майбутнє) | — | REST (план) | валідація сесії / ролі | платформний токен |
