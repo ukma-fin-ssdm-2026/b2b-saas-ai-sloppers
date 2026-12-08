@@ -34,6 +34,8 @@
       проходять через LogSafe.of, який замінює переноси рядка на "_". find-sec-bugs не знає про LogSafe.
       AsyncConfig пише лише ідентифікатори з коду (назва пулу, класу й методу) і числа.
       ModerationService пише UUID, час і причину автобану, зібрану з чисел (теж через LogSafe.of).
+      Скрейпер: handle, id постів, тексти помилок Instagram і Gemini, відповідь моделі й налаштування
+      йдуть через LogSafe.of; решта — UUID джерел, числа й прості імена класів винятків.
     -->
     <Match>
         <Bug pattern="CRLF_INJECTION_LOGS"/>
@@ -48,6 +50,10 @@
             <Class name="ua.edu.ukma.community.config.AsyncConfig"/>
             <Class name="ua.edu.ukma.community.moderation.ModerationService"/>
             <Class name="ua.edu.ukma.community.common.error.GlobalExceptionHandler"/>
+            <Class name="ua.edu.ukma.community.scraper.ScraperWorker"/>
+            <Class name="ua.edu.ukma.community.scraper.ScraperConfig"/>
+            <Class name="ua.edu.ukma.community.scraper.InstagramGraphPostFetcher"/>
+            <Class name="ua.edu.ukma.community.scraper.GeminiEventExtractor"/>
         </Or>
     </Match>
 

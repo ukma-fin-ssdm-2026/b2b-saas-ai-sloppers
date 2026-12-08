@@ -4,14 +4,19 @@ import java.time.OffsetDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
-
+/**
+ * Подія, яку скрейпер розпізнав у пості (FR-024). Назва, час і посилання на пост обов'язкові;
+ * локація й опис — ні: модель не завжди їх знаходить. Порожні стають {@code null}, задовгі обрізаються.
+ */
 public record ScrapedEvent(
         UUID organizationId,
         UUID sourceId,
         String externalPostId,
         String title,
         OffsetDateTime startsAt,
-        String originalUrl
+        String originalUrl,
+        String location,
+        String description
 ) {
 
     public ScrapedEvent {
@@ -32,5 +37,21 @@ public record ScrapedEvent(
         if (!EventRules.isValidUrl(originalUrl)) {
             throw new IllegalArgumentException(EventRules.URL_MESSAGE);
         }
+        location = optional(location, EventRules.LOCATION_MAX);
+        description = optional(description, EventRules.DESCRIPTION_MAX);
+    }
+
+    /** Подія без локації й опису. */
+    public ScrapedEvent(UUID organizationId, UUID sourceId, String externalPostId, String title,
+                        OffsetDateTime startsAt, String originalUrl) {
+        this(organizationId, sourceId, externalPostId, title, startsAt, originalUrl, null, null);
+    }
+
+    private static String optional(String value, int maxLength) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String stripped = value.strip();
+        return stripped.length() <= maxLength ? stripped : stripped.substring(0, maxLength);
     }
 }

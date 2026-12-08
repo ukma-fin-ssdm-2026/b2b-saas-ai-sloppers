@@ -143,11 +143,15 @@ public class EventService {
             // скрейпер ще міг зібрати пост до архівування: подію не створюємо, як і для дубліката
             return Optional.empty();
         }
+        if (alreadyKnown(organization.id(), scraped)) {
+            // FR-026: ту саму подію вже знайдено в іншому джерелі або голова створив її вручну
+            return Optional.empty();
+        }
         EventStatus status = organization.autoPublish() ? EventStatus.PUBLISHED : EventStatus.PENDING;
         OffsetDateTime now = OffsetDateTime.now(clock);
         Event saved = events.save(new Event(UUID.randomUUID(), organization.id(), scraped.title(),
-                null, scraped.startsAt(), null, scraped.originalUrl(), null, scraped.sourceId(),
-                scraped.externalPostId(), status, false, now, now));
+                scraped.description(), scraped.startsAt(), scraped.location(), scraped.originalUrl(), null,
+                scraped.sourceId(), scraped.externalPostId(), status, false, now, now));
         if (saved.isPublished()) {
             announce(saved);
         }
@@ -166,6 +170,13 @@ public class EventService {
      */
     private void announce(Event published) {
         publisher.publishEvent(new EventPublished(published));
+    }
+
+    /** Подія організації з тією самою назвою (без регістру й емодзі) і часом у межах 15 хвилин (FR-026). */
+    private boolean alreadyKnown(UUID organizationId, ScrapedEvent scraped) {
+        String key = DedupKey.of(scraped.title(), scraped.startsAt());
+        return events.findByOrganizationId(organizationId).stream()
+                .anyMatch(existing -> key.equals(DedupKey.of(existing.title(), existing.startsAt())));
     }
 
     private Event change(UUID id, UnaryOperator<Event> transition) {

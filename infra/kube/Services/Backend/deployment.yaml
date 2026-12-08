@@ -55,7 +55,8 @@ spec:
             # Hikari and query timeouts live in application.properties (R8), so they also apply outside Kubernetes
             - name: JAVA_TOOL_OPTIONS
               value: "-XX:MaxRAMPercentage=75"
-          # AUTH_JWT_SECRET, AUTH_ADMIN_EMAILS, SUPABASE_*, SPRING_MAIL_*, MAIL_FROM.
+          # AUTH_JWT_SECRET, AUTH_ADMIN_EMAILS, SUPABASE_*, SPRING_MAIL_*, MAIL_FROM,
+          # INSTAGRAM_*, GEMINI_*, SCRAPER_CRON.
           # Created by hand from .env, never stored in git (NFR-010).
           envFrom:
             - secretRef:

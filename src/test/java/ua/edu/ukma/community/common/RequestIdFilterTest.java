@@ -29,6 +29,9 @@ class RequestIdFilterTest {
 
     /** «Обробник запиту», що запам'ятовує, який requestId бачив у MDC. */
     private static final class MdcCapturingServlet extends HttpServlet {
+        // HttpServlet серіалізовний; цей обробник живе лише в тесті, тож версія формальна
+        private static final long serialVersionUID = 1L;
+
         private final AtomicReference<String> seen = new AtomicReference<>();
 
         @Override
