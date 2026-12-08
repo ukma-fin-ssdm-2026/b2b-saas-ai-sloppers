@@ -36,6 +36,8 @@ node "Minikube (Kubernetes, 1 вузол)" as K8s {
 
 cloud "Зовнішні сервіси" as Ext {
   component "Instagram" as Insta
+  storage "Supabase Storage\n(бакет images)" as Bucket
+  component "SMTP" as Smtp
 }
 
 node "GitHub" as GH {
@@ -51,6 +53,9 @@ BackApp --> Pg1 : SQL
 Pg1 --> Pg2 : streaming\nреплікація
 Operator ..> DbCluster : керує,\nпромотує standby
 BackApp --> Insta : HTTP scrape
+BackApp --> Bucket : REST API\n(завантаження, видалення)
+User ..> Bucket : картинки\nза публічним URL
+BackApp --> Smtp : листи з кодами\nі анонси
 
 Repo --> Actions : push у main
 Actions --> Ghcr : build + push образів
@@ -74,6 +79,13 @@ end note
 note bottom of DbCluster
   Обидва поди на одному вузлі:
   захист від падіння пода, не машини (R-004).
+  Єдине сховище даних сервісу.
+end note
+
+note bottom of Bucket
+  У БД лише URL файлів;
+  самі картинки браузер бере
+  напряму з бакета.
 end note
 
 @enduml

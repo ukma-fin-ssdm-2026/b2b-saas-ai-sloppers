@@ -125,8 +125,7 @@
 │   ├── api/               # Lab 4: API design, OpenAPI, атрибути якості
 │   ├── code-quality/      # Lab 5: статичний аналіз, code review, прогрес
 │   ├── testing/           # Lab 6: стратегія, покриття, журнал налагодження
-│   ├── validation/        # Lab 7: план тестування, журнал peer review
-│   └── db/                # нотатки щодо Supabase
+│   └── validation/        # Lab 7: план тестування, журнал peer review
 ├── infra/
 │   ├── helpers/           # up.sh / down.sh: підняти й видалити Minikube-кластер
 │   ├── kube/              # маніфести Kubernetes і ArgoCD
@@ -193,19 +192,28 @@ infra/helpers/down.sh  # видалити кластер
 
 Вимоги, змінні й процес викочування: [infra/README.md](infra/README.md). Архітектура: [ADR-004](docs/architecture/decisions/ADR-004-deployment-and-gitops.md), [ADR-005](docs/architecture/decisions/ADR-005-database-migrations.md).
 
-### Віддалена база й картинки (Supabase)
+### База даних
 
-Скопіюйте `.env.example` у `.env` і заповніть паролі. `.env` у `.gitignore`, у репозиторій не потрапляє.
+Дані сервісу зберігаються лише в PostgreSQL:
+
+- **у Minikube** — кластер CloudNativePG (`postgres-rw`). Підключитися до нього з ноутбука (psql, DBeaver, IntelliJ): [infra/README.md](infra/README.md#підключення-до-бд);
+- **у docker-compose** — контейнер `db`.
+
+Бази в різних оточеннях і на різних ноутбуках не спільні: кожен `up.sh` чи `docker compose up` має свою. `infra/helpers/down.sh` і `docker compose down -v` видаляють дані.
+
+### Картинки (Supabase Storage)
+
+Логотипи організацій і картинки подій лежать у публічному бакеті Supabase Storage `images`. Самі файли в базі не зберігаються, лише їхні публічні URL (`organization.logo_url`, `event.image_url`). Бакет спільний для compose і Minikube.
+
+Скопіюйте `.env.example` у `.env` і заповніть ключі. `.env` у `.gitignore`, у репозиторій не потрапляє.
 
 | Змінна | Звідки взяти |
 | ------ | ------------ |
-| `DB_URL`, `DB_USER`, `DB_PASSWORD` | Supabase → **Connect** → Direct → JDBC, **Session pooler** |
 | `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
 | `SUPABASE_SECRET_KEY` | Project Settings → **API Keys** → Secret keys (`sb_secret_...`) |
+| `SUPABASE_BUCKET` | необов'язково, за замовчуванням `images` |
 
-Без `DB_URL` compose працює з локальним Postgres, як раніше. Без `SUPABASE_*` усе працює, лише завантаження картинок відповідає `503`.
-
-Логотипи організацій і картинки подій лежать у публічному бакеті Supabase Storage `images`, у базі зберігаються лише їхні URL:
+Без `SUPABASE_*` усе працює, лише завантаження картинок відповідає `503`.
 
 ```bash
 curl -X PUT -F "file=@logo.png" http://localhost:8080/api/v1/organizations/<id>/logo

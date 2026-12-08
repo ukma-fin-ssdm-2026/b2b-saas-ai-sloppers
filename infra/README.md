@@ -57,6 +57,39 @@ infra/helpers/up.sh
 6. Чекає, поки backend і frontend стануть `Healthy`.
 7. Запускає тунель ngrok у Docker і виводить публічний URL сайту та доступ до ArgoCD.
 
+## Підключення до БД
+
+Це єдина база сервісу: backend і Job міграцій ходять у Service `postgres-rw`, який завжди веде на поточний primary. Ззовні кластера він недоступний, тож підключаємося через port-forward:
+
+```bash
+# у окремому терміналі, тримати відкритим
+kubectl --context=community port-forward svc/postgres-rw 15432:5432
+
+# пароль користувача community (Secret генерує CloudNativePG)
+kubectl --context=community get secret postgres-app -o jsonpath='{.data.password}' | base64 -d
+```
+
+Далі будь-який клієнт (psql, DBeaver, IntelliJ): host `localhost`, port `15432`, database `community`, user `community`.
+
+```bash
+psql "postgresql://community:<пароль>@localhost:15432/community"
+psql "postgresql://community:<пароль>@localhost:15432/community" -f data.sql   # залити файл
+```
+
+Без port-forward можна зайти прямо в под primary як суперюзер:
+
+```bash
+PRIMARY=$(kubectl --context=community get cluster postgres -o jsonpath='{.status.currentPrimary}')
+kubectl --context=community exec -it "$PRIMARY" -- psql -U postgres community
+```
+
+Що варто пам'ятати:
+
+- Пишемо лише в primary (`postgres-rw`). `postgres-ro` і `postgres-r` ведуть на standby, він приймає тільки читання.
+- Схему змінюють лише міграції Flyway ([ADR-005](../docs/architecture/decisions/ADR-005-database-migrations.md)). Руками заливаємо тільки дані.
+- Користувачі в `app_user` потребують bcrypt-хеша й статусу `ACTIVE`, тож акаунти простіше створювати через UI. Роль Global Admin видає `AUTH_ADMIN_EMAILS`.
+- Кожен ноутбук має власний кластер і власну базу. `down.sh` видаляє базу разом із кластером, `minikube stop -p community` зберігає.
+
 ## Зупинка
 
 Щоб видалити все:
